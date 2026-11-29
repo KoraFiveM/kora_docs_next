@@ -1,5 +1,0 @@
-- action: replace_string
-  mode: all_vars
-  file:
-  - ./server.cfg
-  - ./permissions.cfg

@@ -82,14 +82,20 @@ MDX is executable build input: catalog changes are trusted-code changes and requ
 - `type`: `compat` | `bridge` | `creator`. Omitted = default Kora resource. Typed entries use these folders: compat `[compat]/<name>`, bridge `[bridges]/<name>`, creator `[creators]/[<creatorId>]/<name>` (the creator folder is bracketed so FiveM scans it).
 - top-level `creators`: `[{id, name, url, description}]`; resources of `type: creator` carry `"creator": "<id>"`.
 - `dependsOn` works across types and is resolved transitively (creator -> bridge -> compat `ox-lib`); unknown ids and cycles are rejected.
-- `subpath`: folder inside `repository` holding the resource (currently unused: the compat entries now each have their own repository with the manifest at the root, but the importer and generator still support it). The generated txAdmin recipe emits it as `subpath:`.
+- `subpath`: folder inside `repository` holding the resource (currently unused: the compat entries now each have their own repository with the manifest at the root, but the importer still supports it).
 - `compat` entries are third-party shims with their own tagged repositories (`KoraFiveM/ox_lib`, `oxmysql`, `qb-core`, `PolyZone`, `mysql-async`), folder `[compat]/<name>`. Like every resource they pin `tag` and `commit`; `docs:sync` verifies the tag resolves to the commit and the manifest version matches. They have `docsAvailable: false` and are not docs plugins.
-- `kind: optional` entries (e.g. `ox-lib`) are excluded from the generated default recipe/manifest/arrays.
+- `kind: optional` entries (e.g. `ox-lib`) are excluded from the legacy default manifest/arrays.
 - Third-party bridge/creator entries must pin real verified tags/commits.
 
-## Generated txAdmin recipe
+## txAdmin recipe and frozen catalog membership
 
-`tools/generate.py` writes `tools/out/recipe.yaml`. The recipe is self-contained: `server.cfg`, `permissions.cfg` and `kora.sql` live in `tools/templates/` and are embedded verbatim as `write_file` steps (txAdmin `{{placeholders}}` stay literal and are resolved by the deployer's `replace_string` steps). It no longer downloads a separate recipe repository. `tools/templates/server.cfg` deliberately has no active `ensure` lines (it deviates from the old vendored copy); the generator appends one `ensure [folder]` per folder that holds a generated resource, in the order `[cfx-default]`, `[compat]`, `[pre]`, `[standalone]`, `[default-maps]`, `[kora]`, `[bridges]`, `[creators]`, then `[addons]` and `[streamedassets]` (whose folders it creates with `ensure_dir`). Folders only, never single resources. Edit the templates, then run `python3 tools/generate.py --include-internal`; CI uses `--check`.
+`txAdminRecipe/recipe.yaml` is hand-authored and is the source of truth for which resources make up a Kora server (kind, group, dependencies, conflicts, default selection, repository, folder and ref). Nothing generates it any more: the catalog sync workflow, `notify-recipe.yml` and the recipe output of `tools/generate.py` were removed. The format of the `# @kora` blocks is documented in [txAdmin recipe or installer](./docs/installer/txadmin-recipe.md#the-official-recipe-file) and in the txAdminRecipe README.
+
+The catalog keeps what only it can provide: docs data (`docsPath`, `entryPage`, `title`, `description`) and the release pins (`versions[]`, `latest`) used by prod installs, joined to the recipe by `id`. The membership fields (`kind`, `defaultOn`, `type`, `group`, `order`, `dependsOn`, `repository`, `path`, `branch`) are **frozen legacy data**: installers up to 0.8.x still read this file, so they are not deleted in this release. Do not edit them to change what a server installs; edit the recipe. CI runs `node scripts/check-catalog.mjs --recipe <recipe url>`, which fails when the ids of catalog resources of kind `kora`/`dependency` differ from the recipe's `core`/`default` blocks. Removing the legacy fields is post-release work.
+
+To add a resource: add its block to `recipe.yaml` (txAdminRecipe PR), then add its catalog entry here with the same `id` if it is a default resource or has docs.
+
+`tools/generate.py` only keeps the old `resources.manifest` / `resources.sh` outputs for the archived `kora_install` setup script (`python3 tools/generate.py --include-internal`; CI uses `--check`).
 
 ## Publication
 

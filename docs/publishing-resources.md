@@ -13,6 +13,12 @@ For manual publication, release the resource in its own repository, add the new 
 
 Start/build imports the catalogued docs directly from GitHub. Generated Markdown, sidebars and version lists are ignored build inputs; do not include them in publication commits. `npm run docs:sync` is an additional tag audit that requires all historical release tags to remain available.
 
+## Adding a resource to a Kora server
+
+What a Kora server installs is defined by `recipe.yaml` in the [txAdminRecipe](https://github.com/KoraFiveM/txAdminRecipe) repository, not by the docs catalog. To add a resource, open a txAdminRecipe pull request that adds a `# @kora` block (see [the official recipe file](./installer/txadmin-recipe.md#the-official-recipe-file)) after the blocks it depends on, then run `python3 scripts/validate_recipe.py` and `python3 scripts/check_resources.py`. Resources that are not ready for everyone use `kind: optional` or `kind: dev` and stay commented out. The repository must be public unless the block is marked `@kora requires: private`.
+
+The catalog keeps the docs data and the release pins (`versions[]`) of a resource. Its membership fields (`kind`, `defaultOn`, `type`, `group`, `order`, `dependsOn`, `repository`, `path`, `branch`) are frozen legacy data for installers up to 0.8.x and must not be used to change what is installed; CI fails when the catalog and the recipe disagree about the default resources. `tools/generate.py` no longer produces a txAdmin recipe.
+
 ## Enable automatic releases
 
 An organisation administrator must install a GitHub App on the docs repository and the Kora resource repositories with **Contents: read and write** permission. Store its app ID as `KORA_DOCS_APP_ID` and private key as `KORA_DOCS_APP_PRIVATE_KEY` in the docs repository’s Actions secrets. Permit the app to push to the resources’ `dev` branches and the docs repository’s `main` branch under any branch rules. Set the repository Actions variable `DOCS_RELEASE_AUTOMATION_ENABLED` to `true`, then run **Reconcile resource documentation releases** once using Actions. Until then, the workflow is disabled.

@@ -62,3 +62,23 @@ test('catalog validation rejects schema, duplicate id and duplicate path problem
     const deps = structuredClone(catalog); assert.ok(deps.resources.some(r => r.kind === 'dependency' && r.versions.length === 0));
   } finally {await fs.rm(directory, {recursive: true, force: true});}
 });
+
+test('--recipe checks the frozen catalog membership against the recipe blocks', async () => {
+  const catalog = JSON.parse(await fs.readFile(new URL('../catalog/resources.json', import.meta.url), 'utf8'));
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'catalog-recipe-'));
+  try {
+    await fs.mkdir(path.join(directory, 'catalog'));
+    fsSync.writeFileSync(path.join(directory, 'catalog/resources.json'), JSON.stringify(catalog));
+    fsSync.writeFileSync(path.join(directory, 'none.json'), '{}');
+    const block = (id, kind) => `# @kora id: ${id}\n# @kora kind: ${kind}\n# @kora group: gameplay\n# @kora description: x\n# - action: download_github\n\n`;
+    const ids = catalog.resources.filter(r => ['kora', 'dependency'].includes(r.kind) && !r.retired).map(r => r.id);
+    const run = text => { fsSync.writeFileSync(path.join(directory, 'recipe.yaml'), text); return spawnSync(process.execPath, [script, '--recipe', 'recipe.yaml'], {cwd: directory, encoding: 'utf8', env: {...process.env, GITHUB_EVENT_PATH: path.join(directory, 'none.json')}}); };
+    const full = ids.map(id => block(id, 'default')).join('') + block('some-dev-only', 'dev') + block('ox-lib', 'optional');
+    assert.equal(run(full).status, 0);
+    const missing = run(ids.slice(1).map(id => block(id, 'default')).join(''));
+    assert.equal(missing.status, 1); assert.match(missing.stderr, new RegExp(`catalog resource ${ids[0]} .* is not a core/default block`));
+    const extra = run(full + block('brand-new', 'default'));
+    assert.equal(extra.status, 1); assert.match(extra.stderr, /recipe resource brand-new .* missing from the frozen catalog/);
+    assert.equal(run('name: no blocks\n').status, 1);
+  } finally {await fs.rm(directory, {recursive: true, force: true});}
+});
