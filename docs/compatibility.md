@@ -13,8 +13,8 @@ Kora is its own framework. It also runs scripts written for **QBCore** and **Qbo
 |---|---|---|
 | QBCore core (`exports['qb-core']`, `QBCore.Functions`, `QBCore.Player`, player object, `QBCore:*` events, stock commands) | Compatible (beta) | `kora_core` |
 | QB UI resources: `qb-menu`, `qb-input`, `qb-radialmenu`, `qb-minigames`, `progressbar` | Compatible (beta) | `kora_lib`, under `modules/bridge/compat/qb/ui` |
-| `ox_lib`, `oxmysql`, `mysql-async`, `PolyZone` placeholders | Compatible | standalone `compat` resources |
-| `qb-inventory` / `ox_inventory`, `qb-target` / `ox_target` exports and events | Compatible (beta) | `kora_inventory`, `kora_target` |
+| `ox_lib`, `oxmysql`, `mysql-async`, `PolyZone` placeholders | Compatible (beta) | standalone `compat` resources |
+| `qb-inventory` / `ox_inventory`, `qb-target` / `ox_target` exports and events (not covered by the parity report) | Compatible (beta) | `kora_inventory`, `kora_target` |
 | Qbox (`qbx_core`, `qbx_vehicles`) | Compatible (beta), opt-in | the optional `kora_bridge` package (not installed by default) |
 | ESX | Experimental, opt-in | the optional `kora_bridge` package (not installed by default) |
 
@@ -60,13 +60,13 @@ Pinned versions: qb-core v1.3.0 and qbx_core v1.24.1.
 
 ### qbx_core v1.24.1 (`5e43f63`)
 
-| Surface | Upstream names | Found in Kora | Missing |
-|---|---|---|---|
-| Exports (server) | 87 | 83 | 4 |
-| Exports (client) | 14 | 14 | 0 |
-| Events (qbx_core:*) | 28 | 9 | 19 |
+| Surface | Upstream names | Found in Kora | Stubs | Missing |
+|---|---|---|---|---|
+| Exports (server) | 87 | 72 | 11 | 4 |
+| Exports (client) | 14 | 14 | 0 | 0 |
+| Events (qbx_core:*) | 28 | 9 | 0 | 19 |
 
-**Exported but unsupported (return false):** `CreateGangs`, `CreateJob`, `CreateJobs`, `RemoveGang`, `RemoveGangGrade`, `RemoveJob`, `RemoveJobGrade`, `UpsertGangData`, `UpsertGangGrade`, `UpsertJobData`, `UpsertJobGrade`
+**Stubs (the name exists but the export returns `false`, so it is not counted as found):** `CreateGangs`, `CreateJob`, `CreateJobs`, `RemoveGang`, `RemoveGangGrade`, `RemoveJob`, `RemoveJobGrade`, `UpsertGangData`, `UpsertGangGrade`, `UpsertJobData`, `UpsertJobGrade`
 
 **Missing, Exports (server):** `DeleteVehicle`, `GetLocations`, `GetVehiclesByCategory`, `GetWeapons`
 
