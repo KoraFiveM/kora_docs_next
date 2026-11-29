@@ -85,3 +85,7 @@ Optional blocks today: `ox-lib` (only for scripts that need ox_lib), `kora-peds`
 ## Pauses in recipes from the website
 
 Recipes generated on the website wait 5 seconds (`waste_time`) between downloads. This keeps txAdmin from hitting GitHub's rate limits, so a deployment with many resources takes a few minutes.
+
+## The installer reads this recipe
+
+Kora Installer reads the same `recipe.yaml` to know what it can install (the `# @kora` lines: id, kind, group, `dependsOn`, `conflictsWith`). See [Resources and folders](./resources.md#where-the-list-comes-from). The installer carries a copy for when GitHub cannot be reached.

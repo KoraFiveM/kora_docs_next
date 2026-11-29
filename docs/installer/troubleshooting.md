@@ -9,6 +9,25 @@ sidebar_position: 8
 
 A failed install shows what went wrong and what to do next. In the terminal wizard the error screen has **Open log**, **Open folder**, **Copy path** and **Copy details** (copies the last log lines to paste into a message to support). The log is `<server folder>/.kora/install.log` (or a `kora-install-<name>.log` file in your temp folder if the server folder was not created yet).
 
+## "N things need your attention before Kora can install"
+
+Before anything is created, Kora checks everything an install needs and lists **all** the problems at once, each with what to do. It checks:
+
+| Check | What it needs | What to do |
+| --- | --- | --- |
+| GitHub (only when you fork) | The GitHub CLI installed and signed in. Plain clones need no GitHub account. | Let Kora install `gh` or get it from cli.github.com, then `gh auth login`. |
+| Cfx.re account | A checked Cfx.re account, which becomes the txAdmin admin. | `--cfx-user <forum username>` or `--cfx-identifier fivem:<id>`; in the panel, the Cfx.re account step. |
+| Licence key | One key. | Make one at portal.cfx.re and pass `--license-key` (or pick a saved key). |
+| Database | Installed, running, reachable, an administrator login that works and may create a database and a user. | The message gives the command, for example `sudo systemctl start mariadb`. Kora never starts or installs a database for you, except with `--db install`. |
+| Disk space | Room for the server, the artifacts and the resources. | Free some space or choose another folder. |
+| Folders | Kora can write to the server folder (and the ones it made, when resuming). | Take the folder back with `sudo chown -R "$USER": '<folder>'`, or choose a folder of your own. Kora does not change ownership outside its own folders. |
+
+Fix what is listed and run the install again: finished steps are not repeated.
+
+## GitHub asks Kora to slow down
+
+When GitHub answers a clone with "too many requests" (HTTP 429, or 403 with rate-limit wording), Kora waits for the time GitHub gives in `Retry-After` (otherwise 60 seconds, doubling up to 15 minutes), says "waiting N s before trying <resource> again" and tries again, up to 5 times. Up to 4 resources are cloned at a time. If it still fails, run the install again: finished resources are kept and only the missing ones are fetched.
+
 ## Resume or start over
 
 An install that stopped keeps what it already did, and your answers are saved (never the licence key or database password).
