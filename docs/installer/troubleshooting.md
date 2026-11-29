@@ -26,7 +26,7 @@ Fix what is listed and run the install again: finished steps are not repeated.
 
 ## GitHub asks Kora to slow down
 
-When GitHub answers a clone with "too many requests" (HTTP 429, or 403 with rate-limit wording), Kora waits for the time GitHub gives in `Retry-After` (otherwise 60 seconds, doubling up to 15 minutes), says "waiting N s before trying <resource> again" and tries again, up to 5 times. Up to 4 resources are cloned at a time. If it still fails, run the install again: finished resources are kept and only the missing ones are fetched.
+When GitHub answers a clone with "too many requests" (HTTP 429, or 403 with rate-limit wording), Kora waits 60 seconds, then doubles the wait each time up to 15 minutes, says "waiting N s before trying `<resource>` again" and tries again, up to 5 times. Up to 4 resources are cloned at a time. If it still fails, run the install again: finished resources are kept and only the missing ones are fetched.
 
 ## Resume or start over
 
