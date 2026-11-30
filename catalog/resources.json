@@ -250,7 +250,7 @@
           "commit": "2005d15143d4f7ef40dc677911f001de8d1e7e90"
         }
       ],
-      "description": "Database-backed modular businesses for qblib: built in-game, live on every client, no restart"
+      "description": "Database-backed modular businesses for the Kora framework: built in-game, live on every client, no restart"
     },
     {
       "id": "kora-chat",
@@ -287,7 +287,7 @@
           "commit": "dd4f9825668827294c2531d5c88a378ec66ac398"
         }
       ],
-      "description": "Event-driven chat replacement providing the legacy chat identity, built on qblib"
+      "description": "Event-driven chat replacement for the Kora framework, compatible with the legacy chat resource"
     },
     {
       "id": "kora-cityhall",
@@ -649,7 +649,7 @@
           "commit": "5c60ce2cb480883acd94c431d06c08fd07405174"
         }
       ],
-      "description": "Server-authoritative qblib-native door locking for FiveM"
+      "description": "Server-authoritative door locking for the Kora framework"
     },
     {
       "id": "kora-drugs",
@@ -810,7 +810,7 @@
           "commit": "7df990967dc193ad1a8fb285ccaaf8ac766475e3"
         }
       ],
-      "description": "Vehicle fuel and EV charging for qblib"
+      "description": "Vehicle fuel and EV charging for the Kora framework"
     },
     {
       "id": "kora-garages",
@@ -994,7 +994,7 @@
           "commit": "0bf4d0dfbedc6bd4a64748192d5e60bf26a5abe6"
         }
       ],
-      "description": "qblib-native in-game job and business creator"
+      "description": "In-game job and business creator for the Kora framework"
     },
     {
       "id": "kora-loading",
@@ -1408,7 +1408,7 @@
           "commit": "79d40b189aa3a5522b7f47eb291f0845eb18a820"
         }
       ],
-      "description": "In-game robbery creator for qblib-based FiveM servers"
+      "description": "In-game robbery creator for the Kora framework"
     },
     {
       "id": "kora-scoreboard",
@@ -1759,7 +1759,7 @@
           "commit": "f95ca5185616ae32e2470beda57ba74dadbbdb9b"
         }
       ],
-      "description": "Server-authoritative vehicle keys, locks, ignition, and hotwiring for qblib/qbcore"
+      "description": "Server-authoritative vehicle keys, locks, ignition and hotwiring for the Kora framework"
     },
     {
       "id": "kora-voice",
