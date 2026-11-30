@@ -52,8 +52,8 @@ Installs a new server. With no options in a terminal it opens the terminal wizar
 | `--game-port <N>` | Game port (TCP and UDP). Default `30120`. |
 | `--txadmin-port <N>` | txAdmin port. Default `40120`. |
 | `--txadmin-public` | Also open the txAdmin port in the firewall. By default txAdmin stays private. |
-| `--cfx-user <NAME>` | Your Cfx.re username (the name on forum.cfx.re). Kora looks up your account id and makes you the txAdmin admin. |
-| `--cfx-identifier <ID>` | The Cfx.re account that becomes the txAdmin master, for example `fivem:123456`. Default: a generated local admin. |
+| `--cfx-user <NAME>` | Your Cfx.re username (the name on forum.cfx.re). Kora looks up your account id and makes you the txAdmin admin. One of `--cfx-user` and `--cfx-identifier` is required. |
+| `--cfx-identifier <ID>` | The Cfx.re account that becomes the txAdmin master, for example `fivem:123456`. Required unless you use `--cfx-user`. |
 | `--artifact-url <URL>` | An official `runtime.fivem.net` FXServer build URL. Default: the recommended build. |
 | `--game-build <N>` | Pin the FiveM game build (for example `3258`). Default: the build the server ships with. |
 | `--hostname <HOSTNAME>` | Server name shown in the server list. Default: the server name. |
