@@ -12,7 +12,7 @@ export default {
   url: siteUrl,
   baseUrl,
   favicon: 'img/favicon.svg',
-  staticDirectories: ['static', 'catalog'],
+  staticDirectories: ['static'],
   onBrokenLinks: 'warn',
   markdown: {mermaid: true, hooks: {onBrokenMarkdownLinks: 'warn'}},
   presets: [['classic', {

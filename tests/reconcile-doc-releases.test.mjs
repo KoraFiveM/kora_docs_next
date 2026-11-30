@@ -6,15 +6,17 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {importDocs} from '../scripts/import-docs.mjs';
+import {parseRecipe} from '../scripts/recipe.mjs';
+import {renderRecipe} from './fixture.mjs';
 
 const script = fileURLToPath(new URL('../scripts/reconcile-doc-releases.mjs', import.meta.url));
 const git = (directory, ...args) => execFileSync('git', ['-C', directory, ...args], {encoding:'utf8', stdio:['ignore','pipe','pipe']}).trim();
 
-test('publishes catalog references only, preserves release pins and refuses mixed code changes', async () => {
+test('writes release lines into the recipe only, preserves release pins and refuses mixed code changes', async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kora-docs-release-test-'));
   try {
     const origin=path.join(tmp,'origin.git'), work=path.join(tmp,'work'), site=path.join(tmp,'site');
-    await fs.mkdir(origin); await fs.mkdir(work); await fs.mkdir(path.join(site,'catalog'), {recursive:true});
+    await fs.mkdir(origin); await fs.mkdir(work); await fs.mkdir(site, {recursive:true});
     git(origin,'init','--bare','--quiet'); git(work,'init','--quiet');
     git(work,'config','user.name','Fixture'); git(work,'config','user.email','fixture@example.invalid');
     git(work,'checkout','-b','dev'); git(work,'remote','add','origin',origin);
@@ -23,22 +25,27 @@ test('publishes catalog references only, preserves release pins and refuses mixe
     await fs.writeFile(path.join(work,'docs/index.md'),'# Original\n');
     git(work,'add','.'); git(work,'commit','--quiet','-m','baseline');
     const baseline=git(work,'rev-parse','HEAD'); git(work,'tag','v0.1.0'); git(work,'push','--quiet','origin','dev','v0.1.0');
-    const catalog={schemaVersion: 3,resources:[{id:'kora-demo',title:'Kora Demo',repository:origin,docsPath:'docs',entryPage:'index',docsAvailable:true,latest:'0.1.0',versions:[{version:'0.1.0',tag:'v0.1.0',commit:baseline}]}]};
-    await fs.writeFile(path.join(site,'catalog/resources.json'),JSON.stringify(catalog));
+    const catalog={resources:[{id:'kora-demo',title:'Kora Demo',repository:origin,docsPath:'docs',entryPage:'index',docsAvailable:true,latest:'0.1.0',versions:[{version:'0.1.0',tag:'v0.1.0',commit:baseline}]}]};
+    const recipe=path.join(site,'recipe.yaml'), initial=renderRecipe(catalog.resources);
+    const read=async()=>parseRecipe(await fs.readFile(recipe,'utf8'));
+    await fs.writeFile(recipe,initial);
     await fs.writeFile(path.join(work,'docs/index.md'),'# New documentation\n');
     git(work,'add','.'); git(work,'commit','--quiet','-m','docs'); git(work,'push','--quiet','origin','dev');
-    const run=()=>spawnSync(process.execPath,[script,'--allow-local-for-tests'],{cwd:site,encoding:'utf8',timeout:60000});
+    const run=()=>spawnSync(process.execPath,[script,'--allow-local-for-tests'],{cwd:site,encoding:'utf8',timeout:60000,env:{...process.env,RECIPE_PATH:recipe}});
     let result=run(); assert.equal(result.status,0,result.stderr);
-    let updated=JSON.parse(await fs.readFile(path.join(site,'catalog/resources.json'),'utf8'));
+    let updated=await read();
     assert.equal(updated.resources[0].latest,'0.1.1');
     assert.deepEqual(updated.resources[0].versions[1],catalog.resources[0].versions[0]);
+    // Only release lines were inserted; every other byte of the recipe is untouched.
+    const kept=(await fs.readFile(recipe,'utf8')).split('\n').filter(line=>!line.startsWith('# @kora release: 0.1.1'));
+    assert.deepEqual(kept,initial.split('\n'));
     assert.equal((await fs.readdir(site)).some(name=>name.startsWith('resource-')),false);
     assert.equal(git(origin,'show','refs/tags/v0.1.1:fxmanifest.lua').includes("version '0.1.1'"),true);
     result=run(); assert.equal(result.status,0,result.stderr); assert.equal(git(origin,'tag','--list').split('\n').length,2);
     // A run interrupted after creating the resource tag must publish it next time.
-    await fs.writeFile(path.join(site,'catalog/resources.json'),JSON.stringify(catalog));
+    await fs.writeFile(recipe,initial);
     result=run(); assert.equal(result.status,0,result.stderr);
-    updated=JSON.parse(await fs.readFile(path.join(site,'catalog/resources.json'),'utf8'));
+    updated=await read();
     assert.equal(updated.resources[0].latest,'0.1.1');
     assert.equal(git(origin,'tag','--list').split('\n').length,2);
     git(work,'pull','--quiet','--ff-only','origin','dev');
@@ -53,7 +60,7 @@ test('publishes catalog references only, preserves release pins and refuses mixe
     await fs.writeFile(path.join(work,'fxmanifest.lua'),"fx_version 'cerulean'\nversion '0.1.2'\n");
     git(work,'add','-A'); git(work,'commit','--quiet','-m','manual release'); git(work,'tag','v0.1.2'); git(work,'push','--quiet','origin','dev','v0.1.2');
     result=run(); assert.equal(result.status,0,result.stderr);
-    updated=JSON.parse(await fs.readFile(path.join(site,'catalog/resources.json'),'utf8'));
+    updated=await read();
     assert.equal(updated.resources[0].latest,'0.1.2');
     assert.equal(updated.resources[0].versions[0].docsPath,'README.md');
     assert.deepEqual(updated.resources[0].versions.at(-1),catalog.resources[0].versions[0]);
@@ -66,4 +73,13 @@ test('publishes catalog references only, preserves release pins and refuses mixe
     assert.match(await fs.readFile(path.join(docs,'version-0.1.1/index.md'),'utf8'),/New documentation/);
     assert.match(await fs.readFile(path.join(docs,'version-0.1.2/index.md'),'utf8'),/New location/);
   } finally {await fs.rm(tmp,{recursive:true,force:true});}
+});
+
+test('refuses to run without RECIPE_PATH, immediately and without touching the network', () => {
+  const env={...process.env}; delete env.RECIPE_PATH; env.RECIPE_URL='http://127.0.0.1:9/never-fetched';
+  const started=Date.now();
+  const result=spawnSync(process.execPath,[script],{encoding:'utf8',timeout:10000,env});
+  assert.equal(result.status,2);
+  assert.match(result.stderr,/RECIPE_PATH/);
+  assert.ok(Date.now()-started<5000);
 });

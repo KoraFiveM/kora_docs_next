@@ -7,14 +7,14 @@ import path from 'node:path';
 import {importDocs, validateCatalog} from '../scripts/import-docs.mjs';
 const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], {encoding: 'utf8'}).trim();
 
-import {fixture} from './fixture.mjs';
+import {fixture, renderRecipe} from './fixture.mjs';
 
 test('default import fetches pinned GitHub sources without snapshots and refuses stale fallback', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'docs-test-'));
   try {
     const catalog = await fixture(directory);
     const siteDir = path.join(directory, 'site');
-    await fs.mkdir(path.join(siteDir, 'catalog'), {recursive: true});
+    await fs.mkdir(siteDir, {recursive: true});
     const env = {...process.env, GIT_CONFIG_COUNT: String(catalog.resources.length)};
     for (const [index, resource] of catalog.resources.entries()) {
       const url = `https://github.com/KoraFiveM/${resource.id}.git`;
@@ -23,7 +23,9 @@ test('default import fetches pinned GitHub sources without snapshots and refuses
       env[`GIT_CONFIG_VALUE_${index}`] = url;
       resource.repository = url;
     }
-    await fs.writeFile(path.join(siteDir, 'catalog/resources.json'), JSON.stringify(catalog));
+    const recipePath = path.join(directory, 'recipe.yaml');
+    await fs.writeFile(recipePath, renderRecipe(catalog.resources));
+    env.RECIPE_PATH = recipePath;
     const importer = new URL('../scripts/import-docs.mjs', import.meta.url).href;
     const run = (sync = false) => spawnSync(process.execPath, ['--input-type=module', '-e',
       `import {importDocs} from ${JSON.stringify(importer)}; await importDocs({siteDir: process.argv[1], sync: process.argv.includes('--sync')});`,
@@ -31,24 +33,24 @@ test('default import fetches pinned GitHub sources without snapshots and refuses
     {encoding: 'utf8', env, timeout: 60000});
     let result = run();
     assert.equal(result.status, 0, result.stderr);
-    const entry = path.join(siteDir, 'resource-kora_inventory_versioned_docs/version-1.1.0/index.md');
-    assert.match(await fs.readFile(entry, 'utf8'), /kora_inventory 1\.1\.0/);
+    const entry = path.join(siteDir, 'resource-kora-inventory_versioned_docs/version-1.1.0/index.md');
+    assert.match(await fs.readFile(entry, 'utf8'), /kora-inventory 1\.1\.0/);
     await fs.writeFile(entry, 'stale local copy');
     result = run();
     assert.equal(result.status, 0, result.stderr);
     const content = await fs.readFile(entry, 'utf8');
-    assert.match(content, /kora_inventory 1\.1\.0/);
+    assert.match(content, /kora-inventory 1\.1\.0/);
     const metadata = await fs.readFile(path.join(siteDir, '.generated/catalog.json'), 'utf8');
-    git(path.join(directory, 'kora_core'), 'tag', '-d', 'v1.0.0');
+    git(path.join(directory, 'kora-core'), 'tag', '-d', 'v1.0.0');
     result = run();
     assert.equal(result.status, 0, 'Missing historical tag can use the exact pinned commit');
     result = run(true);
     assert.notEqual(result.status, 0, '--sync must still require release tags');
     assert.match(result.stderr, /v1\.0\.0/);
-    await fs.rename(path.join(directory, 'kora_core'), path.join(directory, 'unavailable'));
+    await fs.rename(path.join(directory, 'kora-core'), path.join(directory, 'unavailable'));
     result = run();
     assert.notEqual(result.status, 0, 'Unavailable source must fail even when local docs exist');
-    assert.match(result.stderr, /kora_core/);
+    assert.match(result.stderr, /kora-core/);
     assert.equal(await fs.readFile(entry, 'utf8'), content);
     assert.equal(await fs.readFile(path.join(siteDir, '.generated/catalog.json'), 'utf8'), metadata);
   } finally {await fs.rm(directory, {recursive: true, force: true});}
@@ -61,10 +63,10 @@ test('imports independent versions, assets and exact committed content; cleans r
     const siteDir = path.join(directory, 'site'); await fs.mkdir(siteDir);
     await fs.writeFile(path.join(catalog.resources[0].repository, 'docs/index.md'), 'Uncommitted change');
     await importDocs({siteDir, catalog, allowLocal: true});
-    const archived = path.join(siteDir, 'resource-kora_inventory_versioned_docs/version-1.0.0');
+    const archived = path.join(siteDir, 'resource-kora-inventory_versioned_docs/version-1.0.0');
     assert.match(await fs.readFile(path.join(archived, 'index.md'), 'utf8'), /1\.0\.0/);
     assert.match(await fs.readFile(path.join(archived, 'images/mark.svg'), 'utf8'), /<svg/);
-    await importDocs({siteDir, catalog: {schemaVersion: 3, resources: []}, sync: true});
+    await importDocs({siteDir, catalog: {resources: []}, sync: true});
     await assert.rejects(fs.access(archived));
   } finally {await fs.rm(directory, {recursive: true, force: true});}
 });
@@ -88,15 +90,38 @@ test('rejects moved tags and manifest mismatches without replacing the last impo
 });
 
 test('rejects unsafe paths, duplicate resources and unsupported repositories', () => {
-  assert.throws(() => validateCatalog({schemaVersion: 4, resources: []}));
-  const resource = {id: 'kora_core', title: 'Core', repository: 'https://github.com/KoraFiveM/kora_core.git', docsPath: 'docs', entryPage: 'index', latest: '1.0.0', versions: [{version: '1.0.0', tag: 'v1.0.0', commit: 'a'.repeat(40)}]};
-  for (const changes of [{docsPath: '../secret'}, {entryPage: '/index'}, {repository: 'ext::command'}, {latest: '2.0.0'}]) {
-    assert.throws(() => validateCatalog({schemaVersion: 3, resources: [{...resource, ...changes}]}));
+  assert.throws(() => validateCatalog({}));
+  const resource = {id: 'kora-core', title: 'Core', repository: 'https://github.com/KoraFiveM/kora_core.git', docsPath: 'docs', entryPage: 'index', latest: '1.0.0', versions: [{version: '1.0.0', tag: 'v1.0.0', commit: 'a'.repeat(40)}]};
+  assert.doesNotThrow(() => validateCatalog({resources: [resource]}));
+  for (const changes of [{docsPath: '../secret'}, {entryPage: '/index'}, {repository: 'ext::command'}, {latest: '2.0.0'}, {subpath: '../x'}, {id: 'Bad Id'}]) {
+    assert.throws(() => validateCatalog({resources: [{...resource, ...changes}]}));
   }
-  assert.throws(() => validateCatalog({schemaVersion: 3, resources: [resource, resource]}));
+  assert.throws(() => validateCatalog({resources: [resource, resource]}));
   const firstDocs = {...resource, docsPath: null, docsAvailable: true, versions: [{...resource.versions[0], docsPath: 'docs'}]};
-  assert.doesNotThrow(() => validateCatalog({schemaVersion: 3, resources: [firstDocs]}));
-  assert.throws(() => validateCatalog({schemaVersion: 3, resources: [{...firstDocs, versions: resource.versions}]}));
+  assert.doesNotThrow(() => validateCatalog({resources: [firstDocs]}));
+  assert.throws(() => validateCatalog({resources: [{...firstDocs, versions: resource.versions}]}));
+  // Releases without a tag are allowed (pinned by commit only); a wrong tag is not.
+  assert.doesNotThrow(() => validateCatalog({resources: [{...resource, versions: [{...resource.versions[0], tag: null}]}]}));
+  assert.throws(() => validateCatalog({resources: [{...resource, versions: [{...resource.versions[0], tag: 'v9.9.9'}]}]}));
+});
+
+test('commit-only releases import by exact commit', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'docs-test-'));
+  try {
+    const catalog = await fixture(directory);
+    for (const resource of catalog.resources) for (const release of resource.versions) release.tag = null;
+    const siteDir = path.join(directory, 'site'); await fs.mkdir(siteDir);
+    await importDocs({siteDir, catalog, allowLocal: true});
+    assert.match(await fs.readFile(path.join(siteDir, 'resource-kora-core_versioned_docs/version-1.0.0/index.md'), 'utf8'), /1\.0\.0/);
+  } finally {await fs.rm(directory, {recursive: true, force: true});}
+});
+
+test('importDocs without a catalog needs RECIPE_PATH and never silently falls back to stale state', () => {
+  const importer = new URL('../scripts/import-docs.mjs', import.meta.url).href;
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', `import {importDocs} from ${JSON.stringify(importer)}; await importDocs({siteDir: process.argv[1]});`, os.tmpdir()],
+    {encoding: 'utf8', timeout: 20000, env: {...process.env, RECIPE_PATH: path.join(os.tmpdir(), 'does-not-exist-recipe.yaml')}});
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /ENOENT/);
 });
 
 test('rejects symlinks in resource documentation', async () => {
@@ -112,17 +137,14 @@ test('rejects symlinks in resource documentation', async () => {
   } finally {await fs.rm(directory, {recursive: true, force: true});}
 });
 
-test('third-party bridge and creator entries are excluded from documentation imports', async () => {
+test('third-party compat and bridge entries are excluded from documentation imports', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'docs-test-'));
   try {
     const catalog = await fixture(directory);
-    const third = (id, extra) => ({id, title: id, repository: `https://github.com/example/${id}.git`, group: 'bridges', kind: 'optional', branch: 'main', order: 90, docsPath: null, entryPage: 'index', latest: '1.0.0', docsAvailable: false, versions: [{version: '1.0.0', tag: 'v1.0.0', commit: 'b'.repeat(40)}], ...extra});
-    catalog.creators = [{id: 'mrnewb', name: 'MrNewB', url: 'https://github.com/mrnewb'}];
-    catalog.resources.push(
-      third('somebridge', {type: 'bridge', path: '[bridges]/somebridge'}),
-      third('somecreator', {type: 'creator', creator: 'mrnewb', path: '[creators]/[mrnewb]/somecreator', group: 'creators', order: 91}));
+    const third = (id, group, extra) => ({id, title: id, repository: `https://github.com/example/${id}.git`, group, kind: 'optional', branch: 'main', path: `[${group}]/${id}`, docsPath: null, entryPage: 'index', latest: '1.0.0', docsAvailable: false, versions: [{version: '1.0.0', tag: 'v1.0.0', commit: 'b'.repeat(40)}], ...extra});
+    catalog.resources.push(third('somebridge', 'bridges'), third('somecompat', 'compat'));
     const siteDir = path.join(directory, 'site'); await fs.mkdir(siteDir);
     const imported = await importDocs({siteDir, catalog, allowLocal: true});
-    assert.deepEqual(imported.resources.map(r => r.id), ['kora_inventory', 'kora_core']);
+    assert.deepEqual(imported.resources.map(r => r.id), ['kora-inventory', 'kora-core']);
   } finally {await fs.rm(directory, {recursive: true, force: true});}
 });

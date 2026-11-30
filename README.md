@@ -23,73 +23,56 @@ npm run serve        # Serve build/ locally
 ## What belongs where
 
 - Resource repositories own `docs/`, code, `fxmanifest.lua`, and release tags.
-- `catalog/resources.json` pins the released resource documentation included here and is published as raw JSON at `/resources.json`.
+- The `txAdminRecipe` repository's `recipe.yaml` is the only list of resources and pins the released resource documentation included here (`# @kora release:` lines). It is read from the public recipe by default; set `RECIPE_PATH` to use a local file or `RECIPE_URL` for another URL.
 - `docs/` contains shared, unversioned contributor and publishing guides.
 - `src/css/custom.css` customizes the Cosmos theme with Kora neutral dark surfaces, lime `#95FF00`, and green `#22C55E`/`#4ADE80`.
 - `src/pages/` contains the landing page and resource/version directory.
 - `src/theme/DocVersionBadge/` wraps stock components to show a version dropdown for the active resource. Docusaurus handles version navigation and page matching.
 - `.generated/`, `resource-*_versioned_docs/`, `resource-*_versioned_sidebars/`, and `resource-*_versions.json` are generated build inputs and ignored. Do not edit or commit them; they may be deleted when the site is stopped and are regenerated on the next start/build.
 
-The favicon is a simple K monogram, not an official logo asset. Branding colours come from the original site's `src/styles.css`. Change appearance without changing the catalog or importer. Avoid replacing the stock router, sidebar, Markdown renderer, or syntax highlighter.
+The favicon is a simple K monogram, not an official logo asset. Branding colours come from the original site's `src/styles.css`. Change appearance without changing the recipe or importer. Avoid replacing the stock router, sidebar, Markdown renderer, or syntax highlighter.
 
 ## Register a resource release
 
-The catalog lists every Kora resource at `v0.1.0`. Resources without Markdown get a clearly labelled placeholder until documentation is added.
+Releases are recorded in the resource's block in `recipe.yaml` (`KoraFiveM/txAdminRecipe`). Resources without Markdown get a clearly labelled placeholder until documentation is added.
 
-Example structure (replace the placeholder SHA with the real release commit):
+Example block (replace the placeholder SHA with the real release commit):
 
-```json
-{
-  "schemaVersion": 3,
-  "resources": [
-    {
-      "id": "kora_inventory",
-      "title": "Kora Inventory",
-      "repository": "https://github.com/KoraFiveM/kora_inventory.git",
-      "docsPath": "docs",
-      "entryPage": "index",
-      "latest": "2.3.0",
-      "versions": [
-        {
-          "version": "2.3.0",
-          "tag": "v2.3.0",
-          "commit": "REPLACE_WITH_FULL_40_CHARACTER_COMMIT_SHA"
-        }
-      ]
-    }
-  ]
-}
+```yaml
+# @kora id: kora-inventory
+# @kora kind: default
+# @kora group: gameplay
+# @kora description: Inventory.
+# @kora docsPath: docs
+# @kora release: 2.3.0 v2.3.0 REPLACE_WITH_FULL_40_CHARACTER_COMMIT_SHA
+- action: download_github
+  src: https://github.com/KoraFiveM/kora_inventory
+  ref: main
+  dest: ./resources/[kora]/kora_inventory
 ```
 
-List versions newest first; `latest` explicitly selects a stable release. Each resource gets its own Docusaurus docs plugin instance. Version URLs stay explicit, including the latest version:
+List `# @kora release: <version> <tag or -> <commit> [docsPath=..] [entryPage=..]` lines newest first; the first one is the latest release. Use `-` when a release has no tag (it is then fetched by commit). Each resource gets its own Docusaurus docs plugin instance. Version URLs stay explicit, including the latest version:
 
 ```text
-/resources/kora_inventory/2.3.0/
-/resources/kora_inventory/2.2.0/
-/resources/kora_core/1.8.0/
+/resources/kora-inventory/2.3.0/
+/resources/kora-inventory/2.2.0/
+/resources/kora-core/1.8.0/
 ```
 
-`entryPage` is the Markdown document ID, normally `index`, without an extension. Use filename-based document IDs; do not override `id` in front matter. Relative Markdown and image links are resolved by Docusaurus. Keep assets inside the resource's `docsPath`.
+`entryPage` (default `index`) is the Markdown document ID, normally `index`, without an extension. Use filename-based document IDs; do not override `id` in front matter. Relative Markdown and image links are resolved by Docusaurus. Keep assets inside the resource's `docsPath`.
 
-The importer fetches the catalogued releases into temporary Git repositories on every start/build. It verifies available tags against the full pinned commit and checks the `fxmanifest.lua` version. If a historical tag has been removed, it fetches that exact commit SHA directly from GitHub; it never substitutes a branch or newer release. It copies committed regular files only; it rejects symlinks and submodules. It never executes resource install/build scripts or changes local resource checkouts. Only GitHub HTTPS source URLs are accepted by the CLI. Temporary Git repositories are removed after importing, and the generated Docusaurus inputs are ignored. A failed fetch or verification stops the build without replacing the last successful import; cached documentation is never used as a fallback. `npm run docs:sync` additionally requires every release tag to exist and verifies pinned compatibility resources that have no site docs.
+The importer fetches the releases pinned in the recipe into temporary Git repositories on every start/build. It verifies available tags against the full pinned commit and checks the `fxmanifest.lua` version. If a historical tag has been removed, it fetches that exact commit SHA directly from GitHub; it never substitutes a branch or newer release. It copies committed regular files only; it rejects symlinks and submodules. It never executes resource install/build scripts or changes local resource checkouts. Only GitHub HTTPS source URLs are accepted by the CLI. Temporary Git repositories are removed after importing, and the generated Docusaurus inputs are ignored. A failed fetch or verification stops the build without replacing the last successful import; cached documentation is never used as a fallback. `npm run docs:sync` additionally requires every release tag to exist and verifies pinned compatibility resources that have no site docs.
 
-MDX is executable build input: catalog changes are trusted-code changes and require review. Public repositories work without credentials. If a catalog source becomes private, local builds and CI need Git credentials with access to that repository; the docs repository's default token alone usually cannot read other private repos. Never put tokens in the catalog or clone URLs.
+MDX is executable build input: recipe changes are trusted-code changes and require review. Public repositories work without credentials. If a recipe source becomes private, local builds and CI need Git credentials with access to that repository; the docs repository's default token alone usually cannot read other private repos. Never put tokens in the recipe or clone URLs.
 
-## Catalog schema v3: types, creators, subpaths
+## Recipe format
 
-`schemaVersion` 3 (v2 files still read) adds optional fields; `kind`/`group` are unchanged:
+`recipe.yaml` in `KoraFiveM/txAdminRecipe` is parsed by `scripts/recipe.mjs`; its README is the format spec. Each resource is a `# @kora` block followed by one `download_github` task. This site reads `id`, `kind`, `group`, `title`, `dependsOn`, `conflictsWith`, `description`, `docsPath`, `entryPage` and `release`, plus the task's `src`, `ref`, `dest` and optional `subpath`. Blocks marked `requires: private` are skipped.
 
-- `type`: `compat` | `bridge` | `creator`. Omitted = default Kora resource. Typed entries use these folders: compat `[compat]/<name>`, bridge `[bridges]/<name>`, creator `[creators]/[<creatorId>]/<name>` (the creator folder is bracketed so FiveM scans it).
-- top-level `creators`: `[{id, name, url, description}]`; resources of `type: creator` carry `"creator": "<id>"`.
-- `dependsOn` works across types and is resolved transitively (creator -> bridge -> compat `ox-lib`); unknown ids and cycles are rejected.
-- `subpath`: folder inside `repository` holding the resource (currently unused: the compat entries now each have their own repository with the manifest at the root, but the importer and generator still support it). The generated txAdmin recipe emits it as `subpath:`.
-- `compat` entries are third-party shims with their own tagged repositories (`KoraFiveM/ox_lib`, `oxmysql`, `qb-core`, `PolyZone`, `mysql-async`), folder `[compat]/<name>`. Like every resource they pin `tag` and `commit`; `docs:sync` verifies the tag resolves to the commit and the manifest version matches. They have `docsAvailable: false` and are not docs plugins.
-- `kind: optional` entries (e.g. `ox-lib`) are excluded from the generated default recipe/manifest/arrays.
-- Third-party bridge/creator entries must pin real verified tags/commits.
-
-## Generated txAdmin recipe
-
-`tools/generate.py` writes `tools/out/recipe.yaml`. The recipe is self-contained: `server.cfg`, `permissions.cfg` and `kora.sql` live in `tools/templates/` and are embedded verbatim as `write_file` steps (txAdmin `{{placeholders}}` stay literal and are resolved by the deployer's `replace_string` steps). It no longer downloads a separate recipe repository. `tools/templates/server.cfg` deliberately has no active `ensure` lines (it deviates from the old vendored copy); the generator appends one `ensure [folder]` per folder that holds a generated resource, in the order `[cfx-default]`, `[compat]`, `[pre]`, `[standalone]`, `[default-maps]`, `[kora]`, `[bridges]`, `[creators]`, then `[addons]` and `[streamedassets]` (whose folders it creates with `ensure_dir`). Folders only, never single resources. Edit the templates, then run `python3 tools/generate.py --include-internal`; CI uses `--check`.
+- `dependsOn` is resolved transitively; unknown ids and cycles are rejected.
+- Resources in the `compat` and `bridges` groups are third-party and are not docs plugins. `docs:sync` verifies that each pinned compat tag resolves to its commit and that the manifest version matches.
+- Resources with no `release` lines are unreleased and are skipped by the importer.
+- The reconciler inserts new `# @kora release:` lines without touching any other byte of the recipe.
 
 ## Publication
 
@@ -97,13 +80,13 @@ CI runs offline tests, the multi-resource fixture build, and the actual site bui
 
 Publish `build/` to your preferred static host. Set `DOCS_URL` to the real origin and `DOCS_BASE_URL` to the hosting path before building. The production site is served from the custom domain `https://docs.koraframe.work` at the root path, which is the default and what the deploy workflow sets (`DOCS_URL=https://docs.koraframe.work`, `DOCS_BASE_URL=/`). Only use `DOCS_BASE_URL=/kora_docs_next/` when publishing to a GitHub project Pages URL without the custom domain.
 
-CI enforces append-only published catalog entries: old releases cannot be removed or repinned, and their repository/docs path stays fixed. Protect release tags upstream too. Correct released documentation through the owning resource's release policy. Establish an archive policy before retaining large numbers of versions; every retained page participates in the site build.
+`scripts/check-recipe.mjs` checks the recipe, and with `RECIPE_PREVIOUS_PATH` (the recipe before a change) enforces append-only published entries: old releases cannot be removed or repinned, and their repository/docs path stays fixed. Protect release tags upstream too. Correct released documentation through the owning resource's release policy. Establish an archive policy before retaining large numbers of versions; every retained page participates in the site build.
 
 ## Release automation boundary
 
 This repository imports already released resource versions. Automated version bumps to `fxmanifest.lua`, changelogs, and release tags belong in each resource repository's release workflow. Those workflows are not installed or changed here.
 
-Next integrations can propose catalog-update PRs when resources release, and add a Kora-wide selector using the central deployment manifest. Neither requires reimplementing resource versioning. Existing hash URLs and JavaScript content from the original site need a separate migration and redirect map before replacing it.
+Next integrations can propose recipe-update PRs when resources release, and add a Kora-wide selector using the central deployment manifest. Neither requires reimplementing resource versioning. Existing hash URLs and JavaScript content from the original site need a separate migration and redirect map before replacing it.
 
 ## Site integrations
 
