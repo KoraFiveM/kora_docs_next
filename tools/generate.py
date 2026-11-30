@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Generate txAdmin recipe, installer manifest and bash arrays from catalog/resources.json (schema v2/v3).
+"""Generate the legacy dev-setup manifest and bash arrays from catalog/resources.json (schema v2/v3).
+
+LEGACY: the txAdmin recipe is no longer generated. txAdminRecipe/recipe.yaml is hand-authored and is the
+source of truth for resource membership; the membership fields of the catalog are frozen (see README).
+This script only keeps the old manifest/array outputs alive for the archived kora_install setup script.
 
 Resources are emitted sorted by the required integer `order` field.
 Usage: generate.py [--catalog FILE] [--out DIR] [--include-internal] [--check]
 Outputs (in --out, default tools/out):
-  recipe.yaml            txAdmin recipe (kind:internal and kind:optional skipped; `subpath` emitted)
   resources.manifest     path<TAB>repo[<TAB>subpath] (kind:internal and kind:optional skipped)
   resources.sh           bash arrays for setup-kora-dev.sh (public resources)
   resources.internal.sh  same, including kind:internal (written only with --include-internal)
@@ -15,8 +18,6 @@ import argparse, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 GROUPS = {"pre", "kora", "standalone", "cfx-default", "default-maps", "compat", "props", "bridges", "creators", "other"}
 KINDS = {"kora", "dependency", "optional", "internal"}
-PAUSE_EVERY = 3      # downloads between waste_time pauses (txAdmin rate limiting)
-PAUSE_SECONDS = 5
 REQUIRED = ("id", "repository", "path", "group", "kind", "branch", "order")
 
 
@@ -91,72 +92,6 @@ def fs_path(r):
     return r["path"].replace("[", "").replace("]", "")
 
 
-def read(name):
-    with open(os.path.join(HERE, "templates", name), encoding="utf-8") as f:
-        return f.read()
-
-
-# Folder ensures appended to server.cfg (folders only; mirrors website/src/lib/recipe/generate.ts ensureFolders).
-FOLDER_ORDER = ["[cfx-default]", "[compat]", "[pre]", "[standalone]", "[default-maps]", "[kora]", "[bridges]", "[creators]"]
-LEGACY_FOLDERS = ("[pre]", "[standalone]", "[default-maps]")
-ADDONS_DIR = "[addons]"
-STREAMED_DIRS = ("[cars]", "[maps]", "[props]", "[peds]")
-
-
-def ensure_folders(items):
-    tops = []
-    for r in items:
-        top = r["path"].split("/")[0]
-        if top.startswith("[") and top.endswith("]") and top not in tops:
-            tops.append(top)
-    known = set(FOLDER_ORDER) | {ADDONS_DIR, "[streamedassets]"}
-    extra = [t for t in tops if t not in known]  # unknown bracketed folders: after the legacy ones, before [kora]
-    order = FOLDER_ORDER[:5] + extra + FOLDER_ORDER[5:]
-    return [f for f in order if f in tops] + [ADDONS_DIR, "[streamedassets]"]
-
-
-def inline_file(template, dest):
-    """write_file step embedding tools/templates/<template> verbatim (txAdmin {{vars}} stay literal)."""
-    body = read(template)
-    if not body.endswith("\n") or body[:1] in " \t\n":
-        sys.exit(f"templates/{template}: must end with a newline and not start with whitespace")
-    lines = "".join(("    " + l if l.strip() else l) for l in body.splitlines(True))
-    return f"- action: write_file\n  file: {dest}\n  data: |\n{lines}"
-
-
-def render_header():
-    out = []
-    for line in read("recipe.header.yaml").splitlines(True):
-        if line.startswith("# @inline "):
-            _, _, template, dest = line.split()
-            out.append(inline_file(template, dest))
-        else:
-            out.append(line)
-    return "".join(out)
-
-
-def gen_recipe(res):
-    parts = [render_header()]
-    count = 0  # the header downloads nothing; only resource downloads count toward GitHub rate limiting
-    items = [r for r in ordered(res) if is_default(r)]
-    for i, r in enumerate(items):
-        sub = f"  subpath: {r['subpath']}\n" if r.get("subpath") else ""
-        parts.append(
-            f"- action: download_github\n  src: {repo_url(r)}\n  ref: {r['branch']}\n{sub}"
-            f"  dest: ./resources/{r['path']}\n")
-        count += 1
-        if count % PAUSE_EVERY == 0 and i != len(items) - 1:
-            parts.append(f"- action: waste_time\n  seconds: {PAUSE_SECONDS}\n")
-    parts.append(f"- action: ensure_dir\n  path: ./resources/{ADDONS_DIR}\n")
-    for d in STREAMED_DIRS:
-        parts.append(f"- action: ensure_dir\n  path: ./resources/[streamedassets]/{d}\n")
-    # The template server.cfg has no ensure lines: append each folder ensure exactly once.
-    ensures = "".join(f"    ensure {f}\n" for f in ensure_folders(items))
-    parts.append(f"- action: write_file\n  file: ./server.cfg\n  append: true\n  data: |\n\n{ensures}")
-    parts.append(read("recipe.footer.yaml"))
-    return "".join(parts)
-
-
 def gen_manifest(res):
     lines = ["# path<TAB>repository URL; versions follow the remote branch head.\n"]
     for r in ordered(res):
@@ -197,7 +132,6 @@ def main():
     a = ap.parse_args()
     res = load(a.catalog)
     files = {
-        "recipe.yaml": gen_recipe(res),
         "resources.manifest": gen_manifest(res),
         "resources.sh": gen_sh(res, False),
     }

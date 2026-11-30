@@ -18,7 +18,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node scripts/check-catalog.mjs
+      - run: node scripts/check-catalog.mjs --recipe https://raw.githubusercontent.com/KoraFiveM/txAdminRecipe/main/recipe.yaml
       - run: npm test
       - run: npm run test:build
       - run: npm run build

@@ -59,8 +59,8 @@ standaloneRepos=(
 
 # Other resources: path<TAB>repo URL<TAB>branch
 otherResources=(
-  $'resources/cfx-default\thttps://github.com/KoraFiveM/-cfx-default-.git\tdev'
-  $'resources/default-maps\thttps://github.com/KoraFiveM/-default-maps-.git\tdev'
+  $'resources/cfx-default\thttps://github.com/KoraFiveM/-cfx-default-.git\tmain'
+  $'resources/default-maps\thttps://github.com/KoraFiveM/-default-maps-.git\tmain'
   $'resources/default-maps/kora_phoneshop\thttps://github.com/KoraFiveM/kora_phoneshop.git\tmain'
   $'resources/compat/oxmysql\thttps://github.com/KoraFiveM/oxmysql.git\tmain'
   $'resources/compat/qb-core\thttps://github.com/KoraFiveM/qb-core.git\tmain'
@@ -72,62 +72,62 @@ otherResources=(
 
 # Branch per repo name (default: dev)
 declare -A repoBranch=(
-  [-cfx-default-]=dev
-  [-default-maps-]=dev
+  [-cfx-default-]=main
+  [-default-maps-]=main
   [kora_phoneshop]=main
-  [kora_lib]=dev
-  [kora_sql]=dev
-  [kora_inventory]=dev
-  [kora_core]=dev
-  [kora_drugs]=dev
-  [kora_utils]=dev
-  [kora_doorlock]=dev
-  [kora_businesses]=dev
-  [kora_admin]=dev
-  [kora_multijob]=dev
-  [kora_bossmenu]=dev
-  [kora_multichar]=dev
-  [kora_loading]=dev
-  [kora_hud]=dev
-  [kora_clothing]=dev
-  [kora_banking]=dev
-  [kora_dispatch]=dev
-  [kora_fuel]=dev
-  [kora_target]=dev
-  [kora_interior]=dev
-  [kora_weathersync]=dev
-  [kora_phone]=dev
-  [kora_police]=dev
-  [kora_garages]=dev
-  [kora_skills]=dev
-  [kora_dealership]=dev
-  [kora_jobcreator]=dev
-  [kora_crafting]=dev
-  [kora_ambulance]=dev
-  [kora_truckerjob]=dev
-  [kora_newsjob]=dev
-  [kora_cityhall]=dev
-  [kora_customs]=dev
-  [kora_consumables]=dev
-  [kora_scoreboard]=dev
-  [kora_pawnshop]=dev
-  [kora_fishing]=dev
-  [kora_vehiclekeys]=dev
-  [kora_metaldetecting]=dev
-  [kora_mdt]=dev
-  [kora_mining]=dev
-  [kora_robberies]=dev
-  [kora_queue]=dev
-  [kora_chat]=dev
+  [kora_lib]=main
+  [kora_sql]=main
+  [kora_inventory]=main
+  [kora_core]=main
+  [kora_drugs]=main
+  [kora_utils]=main
+  [kora_doorlock]=main
+  [kora_businesses]=main
+  [kora_admin]=main
+  [kora_multijob]=main
+  [kora_bossmenu]=main
+  [kora_multichar]=main
+  [kora_loading]=main
+  [kora_hud]=main
+  [kora_clothing]=main
+  [kora_banking]=main
+  [kora_dispatch]=main
+  [kora_fuel]=main
+  [kora_target]=main
+  [kora_interior]=main
+  [kora_weathersync]=main
+  [kora_phone]=main
+  [kora_police]=main
+  [kora_garages]=main
+  [kora_skills]=main
+  [kora_dealership]=main
+  [kora_jobcreator]=main
+  [kora_crafting]=main
+  [kora_ambulance]=main
+  [kora_truckerjob]=main
+  [kora_newsjob]=main
+  [kora_cityhall]=main
+  [kora_customs]=main
+  [kora_consumables]=main
+  [kora_scoreboard]=main
+  [kora_pawnshop]=main
+  [kora_fishing]=main
+  [kora_vehiclekeys]=main
+  [kora_metaldetecting]=main
+  [kora_mdt]=main
+  [kora_mining]=main
+  [kora_robberies]=main
+  [kora_queue]=main
+  [kora_chat]=main
   [oxmysql]=main
   [qb-core]=main
   [PolyZone]=main
   [mysql-async]=main
-  [kora_voice]=dev
-  [kora_theme]=dev
-  [kora_emotemenu]=dev
+  [kora_voice]=main
+  [kora_theme]=main
+  [kora_emotemenu]=main
   [props]=main
-  [kora_sound]=dev
+  [kora_sound]=main
   [bob74_ipl]=master
   [kora_peds]=main
 )
