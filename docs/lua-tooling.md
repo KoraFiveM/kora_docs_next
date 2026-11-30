@@ -13,7 +13,11 @@ Extract the whole LuaLS distribution and put its executable on PATH. Use Linux
 binaries in WSL. `KORA_STYLUA` and `KORA_LUA_LANGUAGE_SERVER` may specify executable
 paths instead; the runner verifies exact versions.
 
-Each adopted resource's `.standards/README.md` is the complete local reference.
+Each adopted resource's `.workspace/standards/README.md` is the complete local reference.
+Dev-only files live in the resource's hidden `.workspace/` folder: the runner in
+`.workspace/tools/`, the standards snapshot in `.workspace/standards/` and tests in
+`.workspace/test/`. A resource that has not moved yet keeps them in `tools/`,
+`.standards/` and `test/` at its root; use those paths there.
 Pins and definition provenance travel with the resource. Checks do not download
 dependencies or need FXServer. Missing tools or definitions are errors.
 
@@ -22,18 +26,18 @@ dependencies or need FXServer. Missing tools or definitions are errors.
 From a resource root:
 
 ```sh
-python3 tools/lua_quality.py list
-python3 tools/lua_quality.py check
-python3 tools/lua_quality.py lint --realm server
-python3 tools/lua_quality.py lint --realm client
+python3 .workspace/tools/lua_quality.py list
+python3 .workspace/tools/lua_quality.py check
+python3 .workspace/tools/lua_quality.py lint --realm server
+python3 .workspace/tools/lua_quality.py lint --realm client
 ```
 
 To work on particular files, use paths present in that resource, for example in
 garages:
 
 ```sh
-python3 tools/lua_quality.py check server/server.lua
-python3 tools/lua_quality.py format client/client.lua
+python3 .workspace/tools/lua_quality.py check server/server.lua
+python3 .workspace/tools/lua_quality.py format client/client.lua
 ```
 
 `check` runs formatting verification and static diagnostics without editing source.
@@ -74,7 +78,7 @@ normally return a value plus an optional error string.
 
 ## Realm boundaries and definitions
 
-`.standards/resource.json` explicitly assigns Lua source to client, server, shared,
+`.workspace/standards/resource.json` explicitly assigns Lua source to client, server, shared,
 manifest or test contexts. Add new files and their manifest entries together.
 Unknown files fail rather than being guessed into a realm. Dynamically loaded
 files and consumer includes also need an inventory entry.
@@ -84,7 +88,7 @@ manifest globals and test mocks out of runtime checks. FiveM definitions retain
 native realm markers; Kora Framework API fields are filtered by their documented realm.
 Generated/browser/vendor/runtime files are excluded. Runtime build loaders are
 included. Resource-specific declarations may extend the appropriate
-`.standards/definitions-<realm>/` directory without wildcard globals.
+`.workspace/standards/definitions-<realm>/` directory without wildcard globals.
 
 Dynamic exports, deliberate runtime realm branches and incomplete existing
 annotations limit static proof. Report these findings; do not suppress an entire

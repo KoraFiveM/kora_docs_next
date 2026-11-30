@@ -83,5 +83,5 @@ Pinned versions: qb-core v1.3.0 and qbx_core v1.24.1.
 Run the checker yourself from the `kora_core` repository:
 
 ```bash
-lua5.4 tools/parity/check.lua --bridge ../kora_bridge
+lua5.4 .workspace/tools/parity/check.lua --bridge ../kora_bridge
 ```
