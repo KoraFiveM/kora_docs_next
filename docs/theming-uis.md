@@ -36,7 +36,7 @@ The bridge forwards the player colour (`kora_theme:override`), font changes (`ko
 - Allowed literals: neutral black or white `rgb(0 0 0 / x)` overlays and shadows, colours that carry data (dispatch priority colours, a user-picked colour, status artwork) and artwork or mock data such as `kora_phone` cover art.
 - Do not redefine the reserved global tokens (`--background`, `--primary`, `--radius` and so on) in a resource's CSS.
 
-`kora_theme/test/consumers.sh` enforces the manifest, bridge and page-link rules for every UI resource, and fails when a consumer stylesheet contains a hex colour, an `@font-face` or a literal `font-family`.
+`kora_theme/.workspace/test/consumers.sh` enforces the manifest, bridge and page-link rules for every UI resource, and fails when a consumer stylesheet contains a hex colour, an `@font-face` or a literal `font-family`.
 
 ## Committed bundles
 
