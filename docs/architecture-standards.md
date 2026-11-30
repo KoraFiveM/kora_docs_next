@@ -42,8 +42,8 @@ modules/<feature>/shared.lua   pure rules safe to expose to clients
 modules/<feature>/server.lua   authoritative operations
 modules/<feature>/client.lua   presentation and intent transport
 compat/                       external contract adapters
-test/                         existing harness and regression cases
 docs/                         behavior and public API
+.workspace/test/              existing harness and regression cases (dev-only)
 ```
 
 Extract related logic when the changed feature needs it, without migrating

@@ -12,9 +12,9 @@ as `nui://kora_inventory/images/<file>` and is WebP only; new art is added as We
 The old `html/images/` folder (PNG and WebP duplicates) is gone, and so are the
 `ox_inventory` and `qb-inventory` image stubs that copied art into other resources.
 
-Every `image` in the item definitions (`kora_core/shared/items.lua` and
-`shared/upstream/items.lua`) must exist in `images/`. CI in `kora_inventory` runs
-`tools/check_item_images.lua` and fails if one is missing.
+Every `image` in the item and weapon definitions (`kora_core/shared/items.lua` and
+`shared/weapons.lua`) must exist in `images/`. CI in `kora_inventory` runs
+`.workspace/tools/check_item_images.lua` and fails if one is missing.
 
 ### Choosing image sources
 
