@@ -27,3 +27,6 @@ jobs:
           name: documentation-site
           path: build/
           if-no-files-found: error
+      - name: Free self-hosted runner disk
+        if: always()
+        run: rm -rf node_modules build .docusaurus
