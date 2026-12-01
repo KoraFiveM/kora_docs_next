@@ -83,3 +83,41 @@ test('refuses to run without RECIPE_PATH, immediately and without touching the n
   assert.match(result.stderr,/RECIPE_PATH/);
   assert.ok(Date.now()-started<5000);
 });
+
+for (const hint of ['.workspace/docs', 'docs', null]) {
+  test(`releases docs kept in .workspace/docs (recipe docsPath ${hint ?? 'absent'})`, async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'kora-docs-workspace-test-'));
+    try {
+      const origin=path.join(tmp,'origin.git'), work=path.join(tmp,'work'), site=path.join(tmp,'site');
+      await fs.mkdir(origin); await fs.mkdir(work); await fs.mkdir(site, {recursive:true});
+      git(origin,'init','--bare','--quiet'); git(work,'init','--quiet');
+      git(work,'config','user.name','Fixture'); git(work,'config','user.email','fixture@example.invalid');
+      git(work,'checkout','-b','dev'); git(work,'remote','add','origin',origin);
+      await fs.mkdir(path.join(work,'docs'));
+      await fs.writeFile(path.join(work,'fxmanifest.lua'),"fx_version 'cerulean'\nversion '0.1.0'\n");
+      await fs.writeFile(path.join(work,'docs/index.md'),'# Old layout\n');
+      git(work,'add','.'); git(work,'commit','--quiet','-m','baseline');
+      const baseline=git(work,'rev-parse','HEAD'); git(work,'tag','v0.1.0'); git(work,'push','--quiet','origin','dev','v0.1.0');
+      // docs move to .workspace/docs, then a docs-only commit is released automatically.
+      await fs.mkdir(path.join(work,'.workspace'));
+      git(work,'mv','docs','.workspace/docs');
+      git(work,'commit','--quiet','-am','move docs');
+      await fs.writeFile(path.join(work,'.workspace/docs/index.md'),'# Moved docs\n');
+      git(work,'add','.'); git(work,'commit','--quiet','-m','docs'); git(work,'push','--quiet','origin','dev');
+      const resource={id:'kora-demo',title:'Kora Demo',repository:origin,docsPath:hint,entryPage:'index',docsAvailable:true,latest:'0.1.0',versions:[{version:'0.1.0',tag:'v0.1.0',commit:baseline,docsPath:'docs'}]};
+      const recipe=path.join(site,'recipe.yaml');
+      await fs.writeFile(recipe,renderRecipe([resource]));
+      const run=()=>spawnSync(process.execPath,[script,'--allow-local-for-tests'],{cwd:site,encoding:'utf8',timeout:60000,env:{...process.env,RECIPE_PATH:recipe}});
+      const result=run(); assert.equal(result.status,0,result.stderr);
+      const updated=parseRecipe(await fs.readFile(recipe,'utf8'));
+      assert.equal(updated.resources[0].latest,'0.1.1');
+      assert.equal(updated.resources[0].versions[0].docsPath,'.workspace/docs');
+      assert.equal(updated.resources[0].versions[1].docsPath,'docs');
+      const buildSite=path.join(tmp,'build-site'); await fs.mkdir(buildSite);
+      await importDocs({siteDir:buildSite,catalog:updated,allowLocal:true});
+      const docs=path.join(buildSite,'resource-kora-demo_versioned_docs');
+      assert.match(await fs.readFile(path.join(docs,'version-0.1.0/index.md'),'utf8'),/Old layout/);
+      assert.match(await fs.readFile(path.join(docs,'version-0.1.1/index.md'),'utf8'),/Moved docs/);
+    } finally {await fs.rm(tmp,{recursive:true,force:true});}
+  });
+}

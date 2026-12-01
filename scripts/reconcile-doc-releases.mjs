@@ -28,24 +28,29 @@ const compare = (a, b) => {
   const left = a.replace(/^v/, '').split('.').map(Number), right = b.replace(/^v/, '').split('.').map(Number);
   return left[0]-right[0] || left[1]-right[1] || left[2]-right[2];
 };
+const DOC_DIRS = ['docs', '.workspace/docs'];
 const docsFile = (file, resource) => {
   const current = resource.versions.find(item => item.version === resource.latest);
   const source = current && Object.hasOwn(current, 'docsPath') ? current.docsPath : resource.docsPath;
-  return file.startsWith('docs/') || /^readme\.md$/i.test(file) || (typeof source === 'string' && /\.mdx?$/i.test(source) && file === source);
+  return DOC_DIRS.some(dir => file.startsWith(`${dir}/`)) || /^readme\.md$/i.test(file) || (typeof source === 'string' && /\.mdx?$/i.test(source) && file === source);
 };
 const safeOther = file => file === 'AGENTS.md';
 
 async function sourceFor(repo, tag, resource) {
-  let files = [];
-  try { files = git(repo, 'ls-tree', '-r', '--name-only', tag, '--', 'docs').split('\n').filter(Boolean); } catch { /* no docs */ }
-  const markdown = files.filter(file => /\.mdx?$/i.test(file));
-  if (markdown.length) {
-    const entry = markdown.find(file => /^docs\/(index|readme)\.mdx?$/i.test(file)) ?? markdown.sort()[0];
-    return {docsPath:'docs', entryPage:entry.slice(5).replace(/\.mdx?$/i, ''), docsAvailable:true};
+  const current = resource.versions.find(item => item.version === resource.latest);
+  const hint = current && Object.hasOwn(current, 'docsPath') ? current.docsPath : resource.docsPath;
+  // The recipe's docsPath goes first when it names a docs folder; then try docs/ and .workspace/docs/.
+  const dirs = [...(DOC_DIRS.includes(hint) ? [hint] : []), ...DOC_DIRS.filter(dir => dir !== hint)];
+  for (const dir of dirs) {
+    let files = [];
+    try { files = git(repo, 'ls-tree', '-r', '--name-only', tag, '--', dir).split('\n').filter(Boolean); } catch { /* no docs */ }
+    const markdown = files.filter(file => /\.mdx?$/i.test(file));
+    if (!markdown.length) continue;
+    const entry = markdown.find(file => new RegExp(`^${dir.replace(/[.]/g, '\\.')}/(index|readme)\\.mdx?$`, 'i').test(file)) ?? markdown.sort()[0];
+    return {docsPath:dir, entryPage:entry.slice(dir.length + 1).replace(/\.mdx?$/i, ''), docsAvailable:true};
   }
   const rootFiles = git(repo, 'ls-tree', '--name-only', tag).split('\n');
-  const current = resource.versions.find(item => item.version === resource.latest);
-  const previous = current && Object.hasOwn(current, 'docsPath') ? current.docsPath : resource.docsPath;
+  const previous = hint;
   const preferred = typeof previous === 'string' && /\.mdx?$/i.test(previous) && rootFiles.includes(previous) ? previous : null;
   const markdownFile = preferred ?? rootFiles.find(file => /^readme\.md$/i.test(file)) ?? rootFiles.find(file => /\.mdx?$/i.test(file) && file !== 'AGENTS.md');
   return markdownFile ? {docsPath:markdownFile,entryPage:'index',docsAvailable:true} : {docsPath:null,entryPage:'index',docsAvailable:false};
