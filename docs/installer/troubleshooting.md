@@ -62,6 +62,16 @@ The installer checks the game port (default `30120`) and txAdmin port (`40120`) 
 - Check `kora status`, then the console in the panel or in txAdmin.
 - On Linux with `--service`, `journalctl -u kora-<name>` shows the service log.
 
+## A script fails on `@ox_lib`, `@qb-core` or `@PolyZone`
+
+The script's `fxmanifest.lua` includes one of those paths and `kora_lib` could not rewrite it. Add a grant to `server.cfg`, above every `ensure` line, then restart the server:
+
+```cfg title="server.cfg"
+add_filesystem_permission kora_lib write <resource_name>
+```
+
+Use the script's folder name. There is one line per script. Do not install `ox_lib`, `qb-core` or `PolyZone`, and do not start a standalone `PolyZone`. Paths with no `kora_lib` equivalent are logged as `no kora_lib equivalent`. See [Legacy resource compatibility](https://github.com/KoraFiveM/kora_lib/blob/main/.workspace/docs/legacy-compat.md).
+
 ## A paid asset does not load
 
 "You lack the required entitlement", "Failed to verify protected resource" or "Resource could not be downloaded" in the console mean the licence key and the asset's owner do not match, the asset was renamed or lost its `.fxap` file, or the server could not fetch it. See [Paid assets](./paid-assets.md#licence-errors).

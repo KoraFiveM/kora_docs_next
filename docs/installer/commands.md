@@ -21,7 +21,7 @@ This page follows `kora --help` of v0.5.0; run `kora <command> --help` to see wh
 | [`update`](#kora-update-server) | Update a server: preview, snapshot, apply and roll back. |
 | [`schedule`](#kora-schedule) | Show or change when a development server updates itself. |
 | [`webhook`](#kora-webhook) | Discord notifications for update reports. |
-| [`add-resources`](#kora-add-resources-server) | Add catalog resources to an installed server. |
+| [`add-resources`](#kora-add-resources-server) | Add recipe resources to an installed server. |
 | [`add-asset`](#kora-add-asset-server-zip) | Install paid (Cfx.re escrowed) assets from their downloaded zip. |
 | [`self-update`](#kora-self-update) | Update the `kora` program itself. |
 | [`delete`](#kora-delete-server) | Delete one server and what Kora created for it. |
@@ -56,7 +56,8 @@ Installs a new server. With no options in a terminal it opens the terminal wizar
 | `--cfx-identifier <ID>` | The Cfx.re account that becomes the txAdmin master, for example `fivem:123456`. Required unless you use `--cfx-user`. |
 | `--artifact-url <URL>` | An official `runtime.fivem.net` FXServer build URL. Default: the recommended build. |
 | `--game-build <N>` | Pin the FiveM game build (for example `3258`). Default: the build the server ships with. |
-| `--hostname <HOSTNAME>` | Server name shown in the server list. Default: the server name. |
+| `--hostname <HOSTNAME>` | Accepted for compatibility, but it no longer reaches `server.cfg`. Set the server name in the [Cfx Portal](https://portal.cfx.re). |
+| `--catalog <RECIPE>` | Read the resource list from this `recipe.yaml` (path or URL) instead of the public recipe. `server.cfg`, `permissions.cfg` and `kora.sql` come from the same folder. Disables the offline fallback. Mostly for testing. |
 | `--resources all\|a,b,c` | `all` (every default resource, never compat, bridge or creator resources) or a comma-separated list of resource ids. Dependencies and the core resources are always included. See [Resources and folders](./resources.md). |
 | `--db existing\|install\|skip` | `existing` uses the MariaDB already on the machine, `install` installs it if missing, `skip` creates no database. See [Database](./database.md). |
 | `--db-admin-user <USER>` | Database admin account used once to create the new database and user (password: `KORA_DB_ADMIN_PASSWORD`). |
@@ -144,11 +145,11 @@ Discord notifications for update reports.
 
 ## `kora add-resources <SERVER>`
 
-Adds catalog resources (compatibility, bridge, creator or any other) to an installed server. Dependencies are added automatically.
+Adds recipe resources (compatibility, bridge, creator or any other) to an installed server. Dependencies are added automatically.
 
 | Option | Meaning |
 | --- | --- |
-| `--resource <ID>` | Catalog resource id to add (repeatable). |
+| `--resource <ID>` | Recipe resource id to add (repeatable). |
 | `--dry-run` | Show what would be added, then stop. |
 | `-y`, `--yes` | Do not ask for confirmation. |
 | `--code <CODE>` | Removed in v0.4.0. Stops with exit code `2`. |
@@ -225,6 +226,8 @@ The optional privileged helper lets the panel do the few things that need admini
 
 ## Environment variables
 
+The installer downloads `recipe.yaml`, `server.cfg`, `permissions.cfg` and `kora.sql` from [txAdminRecipe](https://github.com/KoraFiveM/txAdminRecipe) at a pinned commit. It falls back to a copy bundled in the program only when GitHub cannot be reached. `KORA_CATALOG` and `KORA_RECIPE_REF` both disable that fallback. The licence key and the database connection string go to `secrets.cfg` (mode 0600), which `server.cfg` executes.
+
 | Variable | Meaning |
 | --- | --- |
 | `CFX_LICENSE_KEY` | Cfx.re license key (same as `--license-key`). |
@@ -232,7 +235,8 @@ The optional privileged helper lets the panel do the few things that need admini
 | `KORA_DB_ADMIN_USER`, `KORA_DB_HOST`, `KORA_DB_PORT` | Defaults for the database admin login. |
 | `KORA_SERVICE_USER` | Run the Linux service as this **existing** account instead of creating `kora-<name>`. Kora never creates or removes it. |
 | `KORA_DISCORD_WEBHOOK` | Webhook URL for `kora webhook set`. |
-| `KORA_CATALOG` | Use a different resource catalog (file or URL) instead of the public one. Mostly for testing. |
+| `KORA_CATALOG` | Same as `--catalog`: a `recipe.yaml` path or URL. `server.cfg`, `permissions.cfg` and `kora.sql` are read from the same folder. Mostly for testing. |
+| `KORA_RECIPE_REF=<ref>` | Read another txAdminRecipe ref (branch, tag or commit) for one run. |
 | `KORA_HOME` | Where Kora keeps its list of servers. |
 | `KORA_NO_UPDATE_CHECK=1` | Do not show the "Kora vX is available" notice. |
 | `KORA_SKIP_SPACE_CHECK=1` | Skip the free-disk-space check. |

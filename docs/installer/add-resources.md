@@ -5,13 +5,13 @@ sidebar_position: 4.5
 
 # Add resources to a server
 
-You can add catalog resources to a server you have already installed, without installing again. Anything a resource depends on is added with it, and resources that are already installed are skipped. Existing servers are not rearranged: nothing is moved, renamed or removed, and only the missing `ensure` lines are appended to `server.cfg`. See [Resources and folders](./resources.md).
+You can add recipe resources to a server you have already installed, without installing again. Anything a resource depends on is added with it, and resources that are already installed are skipped. Existing servers are not rearranged: nothing is moved, renamed or removed, and only the missing `ensure` lines are appended to `server.cfg`. See [Resources and folders](./resources.md).
 
 For assets you bought on the Cfx.re Portal, see [Paid assets](./paid-assets.md) instead.
 
 ## In the panel
 
-Open the server's **Resources** tab. It lists the installed resources and the catalog of ones you can add (compatibility, bridges, creators). Dependencies are added for you.
+Open the server's **Resources** tab. It lists the installed resources and the recipe's resources you can add (compatibility, bridges, creators). Dependencies are added for you.
 
 ## In the terminal manager
 
@@ -27,7 +27,7 @@ kora add-resources my-server --resource some_resource --resource another_one
 
 | Option | Meaning |
 | --- | --- |
-| `--resource <ID>` | A catalog resource id (repeatable). |
+| `--resource <ID>` | A recipe resource id (repeatable). |
 | `--dry-run` | Show what would be added, change nothing. |
 | `-y`, `--yes` | Do not ask for confirmation. |
 

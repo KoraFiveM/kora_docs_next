@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {loadCatalog} from './recipe.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/;
@@ -53,20 +54,7 @@ function normalizeMarkdown(input) {
   return output.join('\n');
 }
 
-const RESOURCE_TYPES = ['compat', 'bridge', 'creator'];
-const idPattern = /^[a-z][a-z0-9_-]*$/;
-const dirName = /^[A-Za-z0-9_.-]+$/;
-const githubUrl = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?$/;
-// Folder layout for typed (schema v3) resources: compat -> [compat]/<name>,
-// bridge -> [bridges]/<name>, creator -> [creators]/[<creatorId>]/<name> (bracketed so FiveM scans it).
-// Untyped (Kora/legacy) entries keep their existing v2 paths unchanged.
-function validateFolder(resource) {
-  const layout = {compat: ['[compat]', 1], bridge: ['[bridges]', 1], creator: ['[creators]', 2]}[resource.type];
-  if (!layout) return;
-  const [root, ...rest] = typeof resource.path === 'string' ? resource.path.split('/') : [];
-  if (root !== layout[0] || rest.length !== layout[1] || !rest.every((part, i) => dirName.test(part) || (resource.type === 'creator' && i === 0 && /^\[[a-z][a-z0-9_-]*\]$/.test(part)))) throw new Error(`Invalid path for ${resource.type} ${resource.id}`);
-  if (resource.type === 'creator' && rest[0] !== `[${resource.creator}]`) throw new Error(`Path creator folder must be [<creator>]: ${resource.id}`);
-}
+const idPattern = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 function validateGraph(catalog) {
   const byId = new Map(catalog.resources.map(resource => [resource.id, resource]));
   for (const resource of catalog.resources) {
@@ -95,51 +83,46 @@ export function resolveDependencies(catalog, id) {
   walk(id);
   return [...seen];
 }
-// Third-party types (compat, bridge, creator) never have docs on this site and are not docs plugins.
-export const THIRD_PARTY_TYPES = ['compat', 'bridge', 'creator'];
-export const hasDocs = resource => !THIRD_PARTY_TYPES.includes(resource.type) && resource.versions.length > 0;
+// Third-party groups (compat shims, bridges) never have docs on this site and are not docs plugins.
+export const THIRD_PARTY_GROUPS = ['compat', 'bridges'];
+export const hasDocs = resource => !THIRD_PARTY_GROUPS.includes(resource.group) && resource.versions.length > 0;
 
+const compareVersions = (a, b) => {
+  const left = a.split(/[-.]/).slice(0, 3).map(Number), right = b.split(/[-.]/).slice(0, 3).map(Number);
+  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+};
+
+/** Structural validation of a catalog parsed from the recipe (see recipe.mjs). */
 export function validateCatalog(catalog, {allowLocal = false} = {}) {
-  if (![1, 2, 3].includes(catalog.schemaVersion) || !Array.isArray(catalog.resources)) throw new Error('Expected catalog schemaVersion 1, 2 or 3 and resources array');
-  const v3 = catalog.schemaVersion >= 3;
-  const creatorIds = new Set();
-  if (catalog.creators !== undefined) {
-    if (!v3 || !Array.isArray(catalog.creators)) throw new Error('creators requires schemaVersion 3 and must be an array');
-    for (const creator of catalog.creators) {
-      if (!idPattern.test(creator?.id ?? '') || creatorIds.has(creator.id)) throw new Error('Invalid or duplicate creator id');
-      creatorIds.add(creator.id);
-      if (typeof creator.name !== 'string' || !creator.name.trim()) throw new Error(`Missing creator name: ${creator.id}`);
-      if (!githubUrl.test(creator.url ?? '')) throw new Error(`Creator url must be a GitHub HTTPS URL: ${creator.id}`);
-      if (creator.description !== undefined && typeof creator.description !== 'string') throw new Error(`Invalid creator description: ${creator.id}`);
-    }
-  }
+  if (!Array.isArray(catalog?.resources)) throw new Error('Expected a catalog with a resources array');
   const ids = new Set();
   for (const resource of catalog.resources) {
-    if (!/^[a-z][a-z0-9_-]*$/.test(resource.id ?? '') || ids.has(resource.id)) throw new Error('Invalid or duplicate resource id');
+    if (!idPattern.test(resource.id ?? '') || ids.has(resource.id)) throw new Error('Invalid or duplicate resource id');
     ids.add(resource.id);
-    if (!v3 && (resource.type !== undefined || resource.creator !== undefined || resource.subpath !== undefined)) throw new Error(`type/creator/subpath require schemaVersion 3: ${resource.id}`);
-    if (resource.type !== undefined && !RESOURCE_TYPES.includes(resource.type)) throw new Error(`Invalid type: ${resource.id}`);
-    if (resource.type === 'creator' ? !creatorIds.has(resource.creator) : resource.creator !== undefined) throw new Error(`Invalid creator reference: ${resource.id}`);
     if (resource.subpath !== undefined && !safePath(resource.subpath)) throw new Error(`Unsafe subpath: ${resource.id}`);
-    validateFolder(resource);
     if (typeof resource.title !== 'string' || !resource.title.trim()) throw new Error(`Missing title: ${resource.id}`);
     const github = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\.git$/;
     if (!github.test(resource.repository ?? '') && !(allowLocal && path.isAbsolute(resource.repository ?? ''))) throw new Error('Repository must be a GitHub HTTPS .git URL');
     if ((resource.docsPath !== null && !safePath(resource.docsPath)) || !safePath(resource.entryPage) || /[?#\s]/.test(resource.entryPage)) throw new Error('Unsafe docsPath or entryPage');
-    const releaseless = ['dependency', 'internal'].includes(resource.kind) && Array.isArray(resource.versions) && resource.versions.length === 0 && resource.latest === null;
-    if (releaseless) continue; // schema v2: dependency/internal entries may have no releases
-    if (!Array.isArray(resource.versions) || resource.versions.length === 0) throw new Error('Resource needs at least one version');
+    if (!Array.isArray(resource.versions)) throw new Error(`Invalid versions: ${resource.id}`);
+    if (resource.versions.length === 0) {
+      if (resource.latest !== null) throw new Error(`latest must be null without releases: ${resource.id}`);
+      continue; // unreleased resources have no pinned docs
+    }
     const versions = new Set();
+    let previous = null;
     for (const release of resource.versions) {
       if (!semver.test(release.version ?? '') || versions.has(release.version)) throw new Error('Invalid or duplicate version');
       versions.add(release.version);
+      if (previous && compareVersions(previous, release.version) <= 0) throw new Error(`Releases must be listed newest first: ${resource.id}`);
+      previous = release.version;
       if (!/^[a-f0-9]{40}$/.test(release.commit ?? '')) throw new Error('Commit must be a full lowercase SHA');
-      if (release.tag !== `v${release.version}`) throw new Error('Tag must match v<version>');
+      if (release.tag !== null && release.tag !== `v${release.version}`) throw new Error('Tag must match v<version> or be -');
       if (Object.hasOwn(release, 'docsPath') && release.docsPath !== null && !safePath(release.docsPath)) throw new Error('Unsafe release docsPath');
       if (Object.hasOwn(release, 'entryPage') && (!safePath(release.entryPage) || /[?#\s]/.test(release.entryPage))) throw new Error('Unsafe release entryPage');
     }
-    if (!versions.has(resource.latest) || resource.latest.includes('-')) throw new Error('latest must name a registered stable version');
-    const latestRelease = resource.versions.find(item => item.version === resource.latest);
+    if (resource.latest !== resource.versions[0].version || resource.latest.includes('-')) throw new Error('latest must be the newest stable release');
+    const latestRelease = resource.versions[0];
     const latestPath = Object.hasOwn(latestRelease, 'docsPath') ? latestRelease.docsPath : resource.docsPath;
     if (!latestPath && resource.docsAvailable !== false) throw new Error('Available docs require a source path');
   }
@@ -152,14 +135,15 @@ export function validateCatalog(catalog, {allowLocal = false} = {}) {
 async function verifyPinnedCompat(catalog) {
   const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'kora-compat-verify-'));
   try {
-    for (const resource of catalog.resources.filter(item => item.type === 'compat' && item.versions.length > 0)) {
+    for (const resource of catalog.resources.filter(item => item.group === 'compat' && item.versions.length > 0)) {
       const repository = path.join(scratch, resource.id);
       await fs.mkdir(repository);
       git(repository, ['init', '--quiet']);
       git(repository, ['remote', 'add', 'origin', resource.repository]);
       for (const release of resource.versions) {
-        git(repository, ['fetch', '--quiet', '--depth=1', 'origin', `refs/tags/${release.tag}:refs/tags/${release.tag}`]);
-        if (git(repository, ['rev-parse', `refs/tags/${release.tag}^{commit}`]).trim() !== release.commit) throw new Error(`Tag/commit mismatch: ${resource.id} ${release.version}`);
+        if (release.tag === null) git(repository, ['fetch', '--quiet', '--depth=1', 'origin', release.commit]);
+        else git(repository, ['fetch', '--quiet', '--depth=1', 'origin', `refs/tags/${release.tag}:refs/tags/${release.tag}`]);
+        if (git(repository, ['rev-parse', release.tag === null ? 'FETCH_HEAD^{commit}' : `refs/tags/${release.tag}^{commit}`]).trim() !== release.commit) throw new Error(`Tag/commit mismatch: ${resource.id} ${release.version}`);
         const manifest = git(repository, ['show', `${release.commit}:${resource.subpath ? `${resource.subpath}/` : ''}fxmanifest.lua`]);
         const declarations = [...manifest.matchAll(/^\s*version\s*(?:\(\s*)?['"]([^'"]+)['"]/gm)];
         if (declarations.length !== 1 || declarations[0][1] !== release.version) throw new Error(`Manifest version mismatch: ${resource.id} ${release.version}`);
@@ -169,10 +153,10 @@ async function verifyPinnedCompat(catalog) {
 }
 
 function fetchRelease(repository, resource, release, tags, requireTag) {
-  const tagRef = `refs/tags/${release.tag}`;
+  const tagRef = `refs/tags/${release.tag}`; // release.tag is null for commit-only pins
   // Historical tags may be removed while their immutable commits remain on GitHub.
   // Existing tags must still match; --sync additionally requires the tag to exist.
-  const useTag = requireTag || tags.has(tagRef);
+  const useTag = release.tag !== null && (requireTag || tags.has(tagRef));
   git(repository, ['fetch', '--quiet', '--depth=1', 'origin', useTag ? `${tagRef}:${tagRef}` : release.commit]);
   const resolved = git(repository, ['rev-parse', 'FETCH_HEAD^{commit}']).trim();
   if (resolved !== release.commit) throw new Error(`Tag/commit mismatch: ${resource.id} ${release.version}`);
@@ -180,10 +164,11 @@ function fetchRelease(repository, resource, release, tags, requireTag) {
 }
 
 export async function importDocs({siteDir = root, catalog, allowLocal = false, sync = false} = {}) {
-  catalog ??= JSON.parse(await fs.readFile(path.join(siteDir, 'catalog/resources.json'), 'utf8'));
+  // The txAdmin recipe (RECIPE_PATH, RECIPE_URL or the public recipe) is the only source of the resource list.
+  catalog ??= await loadCatalog();
   validateCatalog(catalog, {allowLocal});
   if (sync) await verifyPinnedCompat(catalog);
-  // The docs site only consumes resources that have releases (v2 dependency/internal entries have none).
+  // The docs site only consumes released, non-third-party resources.
   catalog = {...catalog, resources: catalog.resources.filter(hasDocs)};
   const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'kora-docs-import-'));
   const staged = path.join(scratch, 'output');
@@ -240,7 +225,7 @@ export async function importDocs({siteDir = root, catalog, allowLocal = false, s
     }
     await fs.writeFile(path.join(staged, '.generated/catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
     // Publish only after the complete catalog has imported successfully.
-    const owned = name => name === '.generated' || /^resource-[a-z][a-z0-9_-]*_(versions\.json|versioned_docs|versioned_sidebars)$/.test(name);
+    const owned = name => name === '.generated' || /^resource-[a-z0-9][a-z0-9_-]*_(versions\.json|versioned_docs|versioned_sidebars)$/.test(name);
     for (const name of await fs.readdir(siteDir)) if (owned(name)) await fs.rm(path.join(siteDir, name), {recursive: true, force: true});
     for (const name of await fs.readdir(staged)) await fs.cp(path.join(staged, name), path.join(siteDir, name), {recursive: true});
     return catalog;

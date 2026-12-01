@@ -42,7 +42,7 @@ modules/<feature>/shared.lua   pure rules safe to expose to clients
 modules/<feature>/server.lua   authoritative operations
 modules/<feature>/client.lua   presentation and intent transport
 compat/                       external contract adapters
-docs/                         behavior and public API
+.workspace/docs/              behavior and public API (older releases: docs/)
 .workspace/test/              existing harness and regression cases (dev-only)
 ```
 

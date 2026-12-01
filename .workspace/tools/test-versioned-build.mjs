@@ -4,9 +4,9 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
-import {fixture} from '../tests/fixture.mjs';
-import {importDocs} from './import-docs.mjs';
-const root = fileURLToPath(new URL('../', import.meta.url));
+import {fixture} from '../test/fixture.mjs';
+import {importDocs} from '../../scripts/import-docs.mjs';
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'kora-docs-build-test-'));
 try {
   const site = path.join(temporary, 'site'); await fs.mkdir(site);
@@ -39,6 +39,6 @@ try {
   const searchIndex = (await fs.readdir(path.join(site, 'build'))).find(name => name.startsWith('search-index'));
   assert.ok(searchIndex, 'Local search index exists');
   const searchData = await fs.readFile(path.join(site, 'build', searchIndex), 'utf8');
-  assert.ok(searchData.includes('kora_core') && searchData.includes('kora_inventory'), 'Search indexes both resource instances');
+  assert.ok(searchData.includes('kora-core') && searchData.includes('kora-inventory'), 'Search indexes both resource instances');
   console.log('Versioned build passed: two resources, two versions, asset links and version selectors.');
 } finally {await fs.rm(temporary, {recursive: true, force: true});}

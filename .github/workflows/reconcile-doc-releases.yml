@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write
 concurrency:
   group: resource-docs-releases
   cancel-in-progress: false
@@ -25,6 +26,14 @@ jobs:
         with:
           token: ${{ steps.app.outputs.token }}
           persist-credentials: false
+      # The recipe is the only record of resource releases; new release lines are committed there.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          repository: KoraFiveM/txAdminRecipe
+          ref: main
+          path: recipe
+          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -32,21 +41,31 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: gh auth setup-git
-      - name: Create patch releases and update catalog
+      - name: Create patch releases and update the recipe
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          RECIPE_PATH: ${{ github.workspace }}/recipe/recipe.yaml
         run: node scripts/reconcile-doc-releases.mjs
-      - name: Publish successful catalog updates
+      - name: Publish successful recipe updates
+        id: publish
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+        working-directory: recipe
         run: |
           git config user.name 'Kora Docs Automation'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- catalog/resources.json
+          git add -- recipe.yaml
           if ! git diff --cached --quiet; then
-            git commit -m 'docs: publish resource releases'
+            git commit -m 'recipe: publish resource releases'
             git push origin HEAD:main
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
+      # A push to the recipe repository does not trigger this repository's Pages workflow, so start it explicitly.
+      - name: Redeploy documentation
+        if: steps.publish.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
       - name: Report resources needing attention
         if: always()
         run: |

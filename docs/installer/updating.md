@@ -7,7 +7,7 @@ sidebar_position: 5
 
 You update a server from the panel's **Updates** tab or with `kora update <server>`. Both show what would change first, save a snapshot, apply, and let you roll back. How a server updates depends on its mode (see [Production and development](./overview.md#production-and-development)).
 
-- **Production:** each resource moves to a newer pinned release from the catalog. This is always by hand; production servers do not update themselves.
+- **Production:** each resource moves to a newer pinned release from the recipe. This is always by hand; production servers do not update themselves.
 - **Development:** your forks are fast-forwarded to the Kora repository (`upstream`), by hand or on a [schedule](#automatic-updates-development).
 
 [Paid assets](./paid-assets.md) are never touched by updates: to update one, download the newer zip and import it again.
