@@ -18,7 +18,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node scripts/check-recipe.mjs
+      - run: node .workspace/tools/check-recipe.mjs
       - run: npm test
       - run: npm run test:build
       - run: npm run build
@@ -27,3 +27,6 @@ jobs:
           name: documentation-site
           path: build/
           if-no-files-found: error
+      - name: Free self-hosted runner disk
+        if: always()
+        run: rm -rf node_modules build .docusaurus

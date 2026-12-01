@@ -6,10 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {renderRecipe} from './fixture.mjs';
-import {checkPublishedPins, checkRecipe} from '../scripts/check-recipe.mjs';
-import {parseRecipe} from '../scripts/recipe.mjs';
+import {checkPublishedPins, checkRecipe} from '../tools/check-recipe.mjs';
+import {parseRecipe} from '../../scripts/recipe.mjs';
 
-const script = fileURLToPath(new URL('../scripts/check-recipe.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../tools/check-recipe.mjs', import.meta.url));
 // FIXTURES only: fake repos/commits.
 const resource = (id, extra = {}) => ({id, title: id, repository: `https://github.com/example/${id}.git`, path: `[kora]/${id}`, docsPath: 'docs', entryPage: 'index', versions: [{version: '1.0.0', tag: 'v1.0.0', commit: 'a'.repeat(40)}], ...extra});
 const parse = resources => parseRecipe(renderRecipe(resources));

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validateCatalog, resolveDependencies} from '../scripts/import-docs.mjs';
-import {parseRecipe, insertReleases, parseBlocks} from '../scripts/recipe.mjs';
+import {validateCatalog, resolveDependencies} from '../../scripts/import-docs.mjs';
+import {parseRecipe, insertReleases, parseBlocks} from '../../scripts/recipe.mjs';
 
 // FIXTURE recipe text only: fake repositories and commits.
 const sha = c => c.repeat(40);

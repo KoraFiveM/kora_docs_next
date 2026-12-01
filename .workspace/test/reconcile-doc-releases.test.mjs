@@ -5,11 +5,11 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {importDocs} from '../scripts/import-docs.mjs';
-import {parseRecipe} from '../scripts/recipe.mjs';
+import {importDocs} from '../../scripts/import-docs.mjs';
+import {parseRecipe} from '../../scripts/recipe.mjs';
 import {renderRecipe} from './fixture.mjs';
 
-const script = fileURLToPath(new URL('../scripts/reconcile-doc-releases.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../../scripts/reconcile-doc-releases.mjs', import.meta.url));
 const git = (directory, ...args) => execFileSync('git', ['-C', directory, ...args], {encoding:'utf8', stdio:['ignore','pipe','pipe']}).trim();
 
 test('writes release lines into the recipe only, preserves release pins and refuses mixed code changes', async () => {

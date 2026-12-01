@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 const require = createRequire(import.meta.url);
-const graph = require('../plugins/resource-graph.cjs');
+const graph = require('../../plugins/resource-graph.cjs');
 
 test('graph maps latest resource docs to versioned Pages URLs', async () => {
   const site = await fs.mkdtemp(path.join(os.tmpdir(), 'resource-graph-'));

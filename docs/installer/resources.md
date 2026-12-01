@@ -5,9 +5,30 @@ sidebar_position: 1.7
 
 # Resources and folders
 
+## Where the list comes from
+
+What Kora can install is read from the [txAdmin recipe](./txadmin-recipe.md) (`recipe.yaml` in the `txAdminRecipe` repository). Each resource there has a few `# @kora` comment lines: its id, its kind, its group, what it depends on and what it conflicts with. A txAdmin deploy and the installer therefore install the same things. If GitHub cannot be reached, Kora uses the copy of the recipe that is built into the installer and says so.
+
+The exact commit of each released version comes from the `# @kora release:` lines in the same recipe, so a released install stays pinned. A resource with no release line is installed from its `main` branch.
+
+| Kind | What it means in the installer |
+| --- | --- |
+| `core` | Always installed, cannot be unticked. |
+| `default` | Installed by default (`--resources all`); you may untick it. |
+| `optional` | Off until you pick it (or something you picked needs it). |
+| `dev` | Only offered to development servers. |
+
+### Groups
+
+The picker shows resources by group: Framework, Gameplay, Standalone, Maps, Peds, Compatibility, Bridges and Tools. A group only decides where a resource is listed. Where it is installed comes from the recipe (`[kora]`, `[compat]`, `[bridges]` and so on).
+
+### Conflicts
+
+Two resources can replace each other, for example a compatibility copy of a library and the real one. The recipe lists that as `conflictsWith`. Kora refuses to pick both, in the panel ("X and Y replace each other: untick one"), with `--resources` and in the API, and it also counts what you already have installed.
+
 ## Resource types
 
-Every resource in the catalog has a type.
+Every resource has a type, which follows its group.
 
 | Type | What it is |
 | --- | --- |
@@ -16,7 +37,7 @@ Every resource in the catalog has a type.
 | **bridge** | Bridges between Kora and other frameworks. |
 | **creator** | Resources by third-party creators, grouped by creator. |
 
-Compat, bridge and creator resources are **never selected by default**. `--resources all` installs only the default resources. These resources are installed only when you choose them, or when something you chose needs them.
+Compat, bridge and creator resources are not selected by default, unless the recipe marks them `default` (the compatibility copies of `oxmysql`, `qb-core` and similar are). `--resources all` installs the `core` and `default` resources. The rest is installed only when you choose it, or when something you chose needs it.
 
 ### Dependencies
 

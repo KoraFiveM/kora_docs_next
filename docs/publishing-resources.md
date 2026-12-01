@@ -13,6 +13,14 @@ For manual publication, release the resource in its own repository, add a `# @ko
 
 Start/build reads the resource list and release pins from the public recipe (`RECIPE_PATH` points it at a local file) and imports the pinned docs directly from GitHub. Generated Markdown, sidebars and version lists are ignored build inputs; do not include them in publication commits. `npm run docs:sync` is an additional tag audit that requires all historical release tags to remain available.
 
+## Adding a resource to a Kora server
+
+The recipe in the [txAdminRecipe](https://github.com/KoraFiveM/txAdminRecipe) repository (`recipe.yaml`) is the only list of Kora resources. It defines what a server installs and carries each resource's title, description, docs source (`docsPath`, `entryPage`) and release pins (`# @kora release:` lines). This site reads it; there is no separate catalog file.
+
+To add a resource, open a txAdminRecipe pull request that adds a `# @kora` block (see [the official recipe file](./installer/txadmin-recipe.md#the-official-recipe-file)) after the blocks it depends on, then run `python3 scripts/validate_recipe.py` and `python3 scripts/check_resources.py` there. Resources that are not ready for everyone use `kind: optional` or `kind: dev` and stay commented out. The repository must be public unless the block is marked `@kora requires: private`.
+
+To check the recipe from this repository, run `node .workspace/tools/check-recipe.mjs`. Set `RECIPE_PATH` to a local `recipe.yaml` to build or check an unmerged recipe change.
+
 ## Enable automatic releases
 
 An organisation administrator must install a GitHub App on the docs repository, the `txAdminRecipe` repository and the Kora resource repositories with **Contents: read and write** permission. Store its app ID as `KORA_DOCS_APP_ID` and private key as `KORA_DOCS_APP_PRIVATE_KEY` in the docs repository’s Actions secrets. Permit the app to push to the resources’ `dev` branches and the recipe repository’s `main` branch under any branch rules. Set the repository Actions variable `DOCS_RELEASE_AUTOMATION_ENABLED` to `true`, then run **Reconcile resource documentation releases** once using Actions. Until then, the workflow is disabled.

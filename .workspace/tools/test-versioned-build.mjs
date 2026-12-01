@@ -4,9 +4,9 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
-import {fixture} from '../tests/fixture.mjs';
-import {importDocs} from './import-docs.mjs';
-const root = fileURLToPath(new URL('../', import.meta.url));
+import {fixture} from '../test/fixture.mjs';
+import {importDocs} from '../../scripts/import-docs.mjs';
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'kora-docs-build-test-'));
 try {
   const site = path.join(temporary, 'site'); await fs.mkdir(site);

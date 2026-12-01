@@ -51,6 +51,16 @@ kora update my-server --rollback <SNAPSHOT>
 
 Manual and automatic updates both save snapshots; the newest 20 are kept. In the panel, roll back from the **Updates** tab.
 
+### Force update and your own changes
+
+`kora update <server> --all --force` (or `--resource <id> --force`) updates a resource even when you have uncommitted changes in it. Kora first puts them aside with `git stash` (untracked files too), updates, and then checks, without touching any file, whether the stash still fits on the new version (`git merge-tree`, needs git 2.38 or newer):
+
+- **It fits:** the report says so and gives the command, `git stash pop` in the resource folder. Kora never pops for you.
+- **It would clash:** the report names the files. The stash stays kept aside and nothing changes. Look at it with `git stash show -p` and copy over what you still need.
+- **Older git:** Kora cannot check, so it keeps the stash and says how to look at it.
+
+Bringing a stash back from the branches page does the same check first and refuses a clashing stash before a single file is changed.
+
 Rolling back refuses to throw away changed files. If a resource has uncommitted changes of your own, the rollback stops; choose **Roll back anyway** in the panel or add `--force` to throw them away.
 
 A version you rolled back is **held**: automatic updates do not try it again until a newer version appears. Update that resource by hand to try it again.

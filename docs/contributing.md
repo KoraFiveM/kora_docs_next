@@ -7,7 +7,7 @@ sidebar_position: 4
 
 Humans and coding agents follow the same standards. The
 [canonical CONTRIBUTING.md](https://github.com/KoraFiveM/kora_docker_dev/blob/main/CONTRIBUTING.md)
-and each resource's local CONTRIBUTING.md describe the review contract.
+and each resource's own `.github/CONTRIBUTING.md` describe the review contract.
 This guide accompanies standards revision **2026-11-12.2**.
 
 Before editing, read the resource's README, AGENTS.md and relevant module guides.

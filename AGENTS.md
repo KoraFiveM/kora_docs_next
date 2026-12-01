@@ -6,7 +6,7 @@ Resource Markdown belongs in the owning resource repository. Register released d
 
 Keep styling in src/css/custom.css and presentational pages. Prefer stock Docusaurus behaviour and plain Markdown. The only theme wrapper provides an active-resource version dropdown. Keep importer and recipe changes independent of cosmetic work.
 
-Run npm test and npm run build. Importer tests use temporary local Git repositories and must not fetch or modify real resource repositories. Do not enable hosting, change resource repositories, or publish releases merely to validate the site.
+Dev-only checks live in `.workspace/`: tests in `.workspace/test/`, the recipe check and fixture build in `.workspace/tools/`. Run `node .workspace/tools/check-recipe.mjs`, npm test and npm run build. Importer tests use temporary local Git repositories and must not fetch or modify real resource repositories. Do not enable hosting, change resource repositories, or publish releases merely to validate the site.
 
 ## Shared contributor guides
 

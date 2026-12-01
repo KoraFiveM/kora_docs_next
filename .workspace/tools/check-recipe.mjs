@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {validateCatalog} from './import-docs.mjs';
-import {loadCatalog} from './recipe.mjs';
+import {validateCatalog} from '../../scripts/import-docs.mjs';
+import {loadCatalog} from '../../scripts/recipe.mjs';
 
 // Mirrors KINDS / GROUPS in txAdminRecipe/scripts/recipe_blocks.py.
 export const KINDS = ['core', 'default', 'optional', 'dev'];

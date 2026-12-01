@@ -4,7 +4,7 @@ import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {importDocs, validateCatalog} from '../scripts/import-docs.mjs';
+import {importDocs, validateCatalog} from '../../scripts/import-docs.mjs';
 const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], {encoding: 'utf8'}).trim();
 
 import {fixture, renderRecipe} from './fixture.mjs';
@@ -26,7 +26,7 @@ test('default import fetches pinned GitHub sources without snapshots and refuses
     const recipePath = path.join(directory, 'recipe.yaml');
     await fs.writeFile(recipePath, renderRecipe(catalog.resources));
     env.RECIPE_PATH = recipePath;
-    const importer = new URL('../scripts/import-docs.mjs', import.meta.url).href;
+    const importer = new URL('../../scripts/import-docs.mjs', import.meta.url).href;
     const run = (sync = false) => spawnSync(process.execPath, ['--input-type=module', '-e',
       `import {importDocs} from ${JSON.stringify(importer)}; await importDocs({siteDir: process.argv[1], sync: process.argv.includes('--sync')});`,
       siteDir, ...(sync ? ['--sync'] : [])],
@@ -117,7 +117,7 @@ test('commit-only releases import by exact commit', async () => {
 });
 
 test('importDocs without a catalog needs RECIPE_PATH and never silently falls back to stale state', () => {
-  const importer = new URL('../scripts/import-docs.mjs', import.meta.url).href;
+  const importer = new URL('../../scripts/import-docs.mjs', import.meta.url).href;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', `import {importDocs} from ${JSON.stringify(importer)}; await importDocs({siteDir: process.argv[1]});`, os.tmpdir()],
     {encoding: 'utf8', timeout: 20000, env: {...process.env, RECIPE_PATH: path.join(os.tmpdir(), 'does-not-exist-recipe.yaml')}});
   assert.notEqual(result.status, 0);

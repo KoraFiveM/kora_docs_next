@@ -14,7 +14,7 @@ npm start
 `npm start` fetches resource documentation directly from the pinned GitHub releases, then starts Docusaurus. Starting or building the site requires internet access; the public resource repositories need no credentials. No resource checkout or committed documentation cache is needed.
 
 ```sh
-npm test             # Offline importer tests with temporary local Git repositories
+npm test             # Offline importer and recipe tests (.workspace/test/) with temporary local Git repositories
 npm run test:build   # Build two fixture resources, each with two versions; verify output
 npm run build        # Import pinned resource docs and build the actual site
 npm run serve        # Serve build/ locally
@@ -74,13 +74,15 @@ MDX is executable build input: recipe changes are trusted-code changes and requi
 - Resources with no `release` lines are unreleased and are skipped by the importer.
 - The reconciler inserts new `# @kora release:` lines without touching any other byte of the recipe.
 
+The recipe is the only resource list. This repository has no catalog file and nothing generates the recipe. To add a resource, add its block to `recipe.yaml` in `KoraFiveM/txAdminRecipe`. The format of the `# @kora` blocks is in the txAdminRecipe README and in [txAdmin recipe or installer](./docs/installer/txadmin-recipe.md#the-official-recipe-file).
+
 ## Publication
 
 CI runs offline tests, the multi-resource fixture build, and the actual site build from GitHub sources. Resource Markdown and Docusaurus version files are never committed by CI or release automation. GitHub Pages deploys the built site on pushes to `main`. The site and source repository are public.
 
 Publish `build/` to your preferred static host. Set `DOCS_URL` to the real origin and `DOCS_BASE_URL` to the hosting path before building. The production site is served from the custom domain `https://docs.koraframe.work` at the root path, which is the default and what the deploy workflow sets (`DOCS_URL=https://docs.koraframe.work`, `DOCS_BASE_URL=/`). Only use `DOCS_BASE_URL=/kora_docs_next/` when publishing to a GitHub project Pages URL without the custom domain.
 
-`scripts/check-recipe.mjs` checks the recipe, and with `RECIPE_PREVIOUS_PATH` (the recipe before a change) enforces append-only published entries: old releases cannot be removed or repinned, and their repository/docs path stays fixed. Protect release tags upstream too. Correct released documentation through the owning resource's release policy. Establish an archive policy before retaining large numbers of versions; every retained page participates in the site build.
+`.workspace/tools/check-recipe.mjs` checks the recipe, and with `RECIPE_PREVIOUS_PATH` (the recipe before a change) enforces append-only published entries: old releases cannot be removed or repinned, and their repository/docs path stays fixed. Protect release tags upstream too. Correct released documentation through the owning resource's release policy. Establish an archive policy before retaining large numbers of versions; every retained page participates in the site build.
 
 ## Release automation boundary
 
