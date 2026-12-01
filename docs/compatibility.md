@@ -39,7 +39,7 @@ Native Kora resources do not need any of this. The compatibility code only trans
    add_filesystem_permission kora_lib write <resource_name>
    ```
 
-   Without it FXServer blocks the rewrite and the script fails to start. See [Legacy resource compatibility](https://github.com/KoraFiveM/kora_lib/blob/main/docs/legacy-compat.md).
+   Without it FXServer blocks the rewrite and the script fails to start. See [Legacy resource compatibility](https://github.com/KoraFiveM/kora_lib/blob/main/.workspace/docs/legacy-compat.md).
 3. Start the script and watch the console for a missing export or a `QBCore` warning.
 4. Test the script's menus, input dialogs and progress bars. They run through Kora's own UI.
 5. Test anything that changes money, items, jobs or duty, and check the result in game.

@@ -54,6 +54,6 @@ Remember to open the **game port for both TCP and UDP** in your firewall and you
 
 ## What next
 
-- [Add resources](./add-resources.md) from the catalog.
+- [Add resources](./add-resources.md) from the recipe.
 - Install [paid assets](./paid-assets.md) you bought on the Cfx.re Portal.
 - Keep the server [up to date](./updating.md).

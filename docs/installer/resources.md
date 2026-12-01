@@ -45,7 +45,7 @@ A resource can depend on others (`dependsOn`), across types. Choosing a resource
 
 ### Bridge libraries
 
-The catalog includes these third-party bridge libraries:
+The recipe includes these third-party bridge libraries:
 
 - `community_bridge` ([TheOrderFivem/community_bridge](https://github.com/TheOrderFivem/community_bridge)). It needs `oxmysql`, which is selected for you. Its `@ox_lib` include is served by `kora_lib`; it needs `add_filesystem_permission kora_lib write community_bridge` in `server.cfg`.
 - `loaf_lib` ([loaf-scripts/loaf_lib](https://github.com/loaf-scripts/loaf_lib)).

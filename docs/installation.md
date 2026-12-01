@@ -34,7 +34,7 @@ Every repository the recipe downloads must be public, otherwise the deployment f
 add_filesystem_permission kora_lib write <resource_name>
 ```
 
-The recipe's `server.cfg` already has the commented lines for its optional resources. Do not start a standalone `ox_lib` or `PolyZone` next to `kora_lib`. Details: [Legacy resource compatibility](https://github.com/KoraFiveM/kora_lib/blob/main/docs/legacy-compat.md).
+The recipe's `server.cfg` already has the commented lines for its optional resources. Do not start a standalone `ox_lib` or `PolyZone` next to `kora_lib`. Details: [Legacy resource compatibility](https://github.com/KoraFiveM/kora_lib/blob/main/.workspace/docs/legacy-compat.md).
 
 ## Admin permissions
 
