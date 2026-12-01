@@ -78,9 +78,9 @@ Every resource is one block of `# @kora` comment lines followed by one `download
 
 ### Enable an optional resource in txAdmin
 
-txAdmin cannot ask what you want. Copy `recipe.yaml`, remove the leading `# ` from the task lines of each block you want (and of the blocks it lists in `dependsOn`), and use your copy as the template. Bridge blocks also need `ensure [bridges]` uncommented in `server.cfg`. The Kora installer does this for you with a picker.
+txAdmin cannot ask what you want. Copy `recipe.yaml`, remove the leading `# ` from the task lines of each block you want (and of the blocks it lists in `dependsOn`), and use your copy as the template. Bridge blocks also need `ensure [bridges]` uncommented in `server.cfg`, and the block's `add_filesystem_permission kora_lib write <resource>` line (`qbx_core`, `community_bridge` or `Newb_Bridge`) uncommented in the manifest patch permissions section. Those manifests include `@ox_lib`, which `kora_lib` rewrites at boot; see [Legacy resource compatibility](https://github.com/KoraFiveM/kora_lib/blob/main/docs/legacy-compat.md). The recipe no longer installs `ox_lib`, `qb-core` or `PolyZone`. The Kora installer does this for you with a picker.
 
-Optional blocks today: `ox-lib` (only for scripts that need ox_lib), `kora-peds`, `coffee-banking` (example), the third-party bridges `community-bridge`, `loaf-lib` and `newb-bridge`, and `kora-bridge` (**experimental** ESX Legacy / Qbox compatibility, in a private repository for now). `dev` blocks (unreleased resources and test tools) live in the same file for dev servers only; several are in private repositories.
+Optional blocks today: `kora-peds`, `coffee-banking` (example), the third-party bridges `community-bridge`, `loaf-lib` and `newb-bridge`, and `kora-bridge` (**experimental** ESX Legacy / Qbox compatibility, in a private repository for now). `dev` blocks (unreleased resources and test tools) live in the same file for dev servers only; several are in private repositories.
 
 ## Pauses in recipes from the website
 

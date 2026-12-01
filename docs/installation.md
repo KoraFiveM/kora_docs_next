@@ -26,6 +26,16 @@ The official recipe deploys a complete Kora server from txAdmin's deployment wiz
 Every repository the recipe downloads must be public, otherwise the deployment fails part-way through.
 :::
 
+## Scripts that include ox_lib, qb-core or PolyZone files
+
+`ox_lib`, `qb-core` and `PolyZone` are not installed. `kora_lib` rewrites a script's `@ox_lib/...`, `@qb-core/shared/*.lua`, `@qb-core/config.lua` and `@PolyZone/...` manifest includes at startup. FXServer only allows that if `server.cfg` grants it, one line per script, above every `ensure` line:
+
+```cfg title="server.cfg"
+add_filesystem_permission kora_lib write <resource_name>
+```
+
+The recipe's `server.cfg` already has the commented lines for its optional resources. Do not start a standalone `ox_lib` or `PolyZone` next to `kora_lib`. Details: [Legacy resource compatibility](https://github.com/KoraFiveM/kora_lib/blob/main/docs/legacy-compat.md).
+
 ## Admin permissions
 
 You do not need to edit `permissions.cfg` to make yourself an admin. Because you logged in to txAdmin with your Cfx.re account, txAdmin already knows your FiveM identifier. When the recipe runs, it writes a line like this at the bottom of `permissions.cfg`:

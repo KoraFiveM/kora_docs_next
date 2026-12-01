@@ -33,11 +33,11 @@ Every resource has a type, which follows its group.
 | Type | What it is |
 | --- | --- |
 | **default** | The Kora resources themselves (including what they need to run). This is what `--resources all` and the default selection mean. |
-| **compat** | Compatibility resources, for example the `ox_lib` compatibility wrapper. |
+| **compat** | Compatibility resources, for example the `oxmysql` and `mysql-async` placeholders. `ox_lib`, `qb-core` and `PolyZone` are hosted by `kora_lib` and are not installed. |
 | **bridge** | Bridges between Kora and other frameworks. |
 | **creator** | Resources by third-party creators, grouped by creator. |
 
-Compat, bridge and creator resources are not selected by default, unless the recipe marks them `default` (the compatibility copies of `oxmysql`, `qb-core` and similar are). `--resources all` installs the `core` and `default` resources. The rest is installed only when you choose it, or when something you chose needs it.
+Compat, bridge and creator resources are not selected by default, unless the recipe marks them `default` (the compatibility copies of `oxmysql` and `mysql-async` are). `--resources all` installs the `core` and `default` resources. The rest is installed only when you choose it, or when something you chose needs it.
 
 ### Dependencies
 
@@ -47,9 +47,9 @@ A resource can depend on others (`dependsOn`), across types. Choosing a resource
 
 The catalog includes these third-party bridge libraries:
 
-- `community_bridge` ([TheOrderFivem/community_bridge](https://github.com/TheOrderFivem/community_bridge)). It needs `ox_lib` and `oxmysql`, which are selected for you.
+- `community_bridge` ([TheOrderFivem/community_bridge](https://github.com/TheOrderFivem/community_bridge)). It needs `oxmysql`, which is selected for you. Its `@ox_lib` include is served by `kora_lib`; it needs `add_filesystem_permission kora_lib write community_bridge` in `server.cfg`.
 - `loaf_lib` ([loaf-scripts/loaf_lib](https://github.com/loaf-scripts/loaf_lib)).
-- `Newb_Bridge` ([MrNewb/Newb_Bridge](https://github.com/MrNewb/Newb_Bridge)). It needs `ox_lib` and `oxmysql`, which are selected for you.
+- `Newb_Bridge` ([MrNewb/Newb_Bridge](https://github.com/MrNewb/Newb_Bridge)). It needs `oxmysql`, which is selected for you. Its `@ox_lib` include is served by `kora_lib`; it needs `add_filesystem_permission kora_lib write Newb_Bridge` in `server.cfg`.
 
 Kora does not provide support for these libraries; they are included for convenience, and some of them need their own setup.
 
